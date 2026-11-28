@@ -5,7 +5,7 @@ import { useAdvertisingChoice } from "./AdvertisingPreferences";
 import BannerAd from "./BannerAd";
 
 const unit = "cdc19a582d320221b559bdc757864fb7";
-const desktopWidth = "(min-width: 768px)";
+const desktopWidth = "(min-width: 1024px)";
 
 // This unit is configured as a four-column row in Adsterra.
 function ActiveNativeBanner() {

@@ -125,6 +125,21 @@ export default function TermsPage() {
         </p>
       </Section>
 
+      <Section title="Advertising">
+        <p>
+          GDMacros uses optional Adsterra display ads on catalog and macro pages to help pay for
+          running the site. You can browse and download macros for free whether you allow or
+          decline ads.
+        </p>
+        <p>
+          You can change your choice in{" "}
+          <Link href="/privacy#advertising" className="text-accent-soft hover:underline">
+            Ad preferences
+          </Link>
+          . Advertiser websites have their own terms and privacy policies.
+        </p>
+      </Section>
+
       <Section title="Submitting a macro">
         <p>When you submit a macro you are telling us that:</p>
         <Bullets

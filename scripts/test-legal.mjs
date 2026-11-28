@@ -78,7 +78,9 @@ const src = {
     read("supabase/migrations/0021_current_legal_versions.sql") +
     read("supabase/migrations/0022_discord_privacy_version.sql") +
     read("supabase/migrations/0023_current_legal_versions.sql") +
-    read("supabase/migrations/0025_direct_gd_legal_versions.sql"),
+    read("supabase/migrations/0025_direct_gd_legal_versions.sql") +
+    "\n" +
+    read("supabase/migrations/0030_advertising_legal_versions.sql"),
   ownerCard: read("src/components/DiscordOwnerCard.tsx"),
 };
 

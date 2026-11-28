@@ -1,6 +1,6 @@
 import Link from "next/link";
 import AnimatedHeading from "@/components/AnimatedHeading";
-import BannerAd from "@/components/BannerAd";
+import CatalogAd from "@/components/CatalogAd";
 import MacroBrowser from "@/components/MacroBrowser";
 import { getAllLevels, getMacroCount } from "@/lib/macros";
 import { site } from "@/lib/site";
@@ -70,7 +70,7 @@ export default function HomePage() {
           if you have not used one before. Browse the <Link href="/legacy" className="font-medium text-accent-soft hover:underline">2.2081 archive</Link> for older recordings.
         </p>
       </div>
-      <BannerAd />
+      <CatalogAd />
       <MacroBrowser levels={levels} />
     </div>
   );

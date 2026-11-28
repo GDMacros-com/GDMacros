@@ -2,13 +2,14 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useAdvertisingChoice } from "./AdvertisingPreferences";
+import BannerAd from "./BannerAd";
 
 const unit = "cdc19a582d320221b559bdc757864fb7";
 const desktopWidth = "(min-width: 768px)";
 
 // This unit is configured as a four-column row in Adsterra.
 function ActiveNativeBanner() {
-  const [fitsDesktop, setFitsDesktop] = useState(() => window.matchMedia(desktopWidth).matches);
+  const [fitsDesktop, setFitsDesktop] = useState(true);
   const slotRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -16,6 +17,10 @@ function ActiveNativeBanner() {
     if (!fitsDesktop || !slot) return;
 
     const desktop = window.matchMedia(desktopWidth);
+    if (!desktop.matches) {
+      setFitsDesktop(false);
+      return;
+    }
     function handleNarrowScreen(event: MediaQueryListEvent) {
       if (!event.matches) setFitsDesktop(false);
     }
@@ -50,6 +55,11 @@ function ActiveNativeBanner() {
   );
 }
 
-export default function NativeBannerAd() {
-  return useAdvertisingChoice() === "allowed" ? <ActiveNativeBanner /> : null;
+function ActiveCatalogAd() {
+  const [desktop] = useState(() => window.matchMedia(desktopWidth).matches);
+  return desktop ? <ActiveNativeBanner /> : <BannerAd placement="catalog" />;
+}
+
+export default function CatalogAd() {
+  return useAdvertisingChoice() === "allowed" ? <ActiveCatalogAd /> : null;
 }

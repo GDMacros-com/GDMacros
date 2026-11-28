@@ -4,7 +4,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { CHANGED, notifyChanged, STORE_KEYS } from "@/lib/localStore";
-import { isAdvertisingAvailable } from "@/lib/advertising";
 import { ShieldIcon, XIcon } from "./icons";
 
 type Choice = "allowed" | "declined";
@@ -12,7 +11,10 @@ const choiceKey = STORE_KEYS.advertising;
 let temporaryChoice: Choice | null = null;
 
 function getChoice() {
-  if (!isAdvertisingAvailable(window.location.hostname)) return "unavailable";
+  const { hostname } = window.location;
+  const vercelEnvironment = process.env.NEXT_PUBLIC_VERCEL_ENV;
+  const isVercelPreview = vercelEnvironment === "preview" || (!vercelEnvironment && hostname.endsWith(".vercel.app"));
+  if (!isVercelPreview && process.env.NEXT_PUBLIC_BANNER_AD_PREVIEW !== "1") return "unavailable";
 
   if (temporaryChoice) return temporaryChoice;
   try {
@@ -54,7 +56,9 @@ export function AdvertisingConsentPopup({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [showDeclineNotice, setShowDeclineNotice] = useState(false);
-  const needsChoice = choice === null && pathname !== "/privacy";
+  const hasAdPlacement = pathname === "/" || pathname === "/legacy"
+    || pathname.startsWith("/macro/") || pathname.startsWith("/legacy/macro/");
+  const needsChoice = choice === null && hasAdPlacement;
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -70,7 +74,7 @@ export function AdvertisingConsentPopup({ children }: { children: ReactNode }) {
   }
 
   if (!needsChoice) {
-    if (pathname === "/privacy" || choice !== "declined" || !showDeclineNotice) return children;
+    if (!hasAdPlacement || choice !== "declined" || !showDeclineNotice) return children;
 
     return (
       <aside className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-50 ml-auto flex max-w-[380px] items-start gap-3 rounded-xl border border-border bg-surface p-4 text-text shadow-xl sm:right-5 sm:bottom-5">

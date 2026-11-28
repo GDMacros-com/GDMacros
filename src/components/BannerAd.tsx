@@ -5,27 +5,39 @@ import { useAdvertisingChoice } from "./AdvertisingPreferences";
 
 const units = {
   catalog: { width: 300, height: 250, key: "40ee6b5689f7e7c0c786ea0a7929d1ba" },
+  catalogLeaderboard: { width: 728, height: 90, key: "754ca272c102c20a29cf661d7772d8bf" },
   downloadDesktop: { width: 160, height: 600, key: "79a65f15f45e41f834389f765355f998" },
   downloadCompact: { width: 320, height: 50, key: "f05a13c90851214c3e5504c716269b3a" },
 } as const;
 
 type BannerUnit = (typeof units)[keyof typeof units];
 type Placement = "catalog" | "download";
+const catalogLeaderboardMinWidth = units.catalogLeaderboard.width + 48; // Two 24px catalog gutters.
 
 function chooseUnit(placement: Placement): BannerUnit | null {
   const width = document.documentElement.clientWidth;
-  if (placement === "catalog") return width >= units.catalog.width ? units.catalog : null;
+  if (placement === "catalog") {
+    if (width >= catalogLeaderboardMinWidth) return units.catalogLeaderboard;
+    return width >= units.catalog.width ? units.catalog : null;
+  }
   if (width >= 1152) return units.downloadDesktop;
   return width >= units.downloadCompact.width ? units.downloadCompact : null;
 }
 
 function ActiveBanner({ placement }: { placement: Placement }) {
-  const [banner] = useState(() => chooseUnit(placement));
+  const [banner, setBanner] = useState(() => chooseUnit(placement));
   const slotRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const slot = slotRef.current;
     if (!slot || !banner) return;
+
+    function removeOversizeLeaderboard() {
+      if (document.documentElement.clientWidth < catalogLeaderboardMinWidth) setBanner(null);
+    }
+    if (banner === units.catalogLeaderboard) {
+      window.addEventListener("resize", removeOversizeLeaderboard);
+    }
 
     const options = { ...banner, format: "iframe", params: {} };
     const page = window as Window & { atOptions?: typeof options };
@@ -38,12 +50,19 @@ function ActiveBanner({ placement }: { placement: Placement }) {
     // Let React finish effect setup before inserting the vendor script.
     queueMicrotask(() => {
       if (!active) return;
+      if (banner === units.catalogLeaderboard && document.documentElement.clientWidth < catalogLeaderboardMinWidth) {
+        setBanner(null);
+        return;
+      }
       page.atOptions = options;
       slot.appendChild(script);
     });
 
     return () => {
       active = false;
+      if (banner === units.catalogLeaderboard) {
+        window.removeEventListener("resize", removeOversizeLeaderboard);
+      }
       slot.replaceChildren();
       if (page.atOptions === options) delete page.atOptions;
     };

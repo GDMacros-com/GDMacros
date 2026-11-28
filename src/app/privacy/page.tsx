@@ -136,10 +136,10 @@ export default function PrivacyPage() {
             <a className="text-accent-soft underline" href="https://adsterra.com/cookies/">Adsterra cookies policy</a>.
           </p>
           <p>
-              Display ads appear in the current catalog, the legacy catalog and on individual
-              macro download pages.
-            </p>
-            <p>
+            Display ads appear in the current catalog, the legacy catalog and on individual
+            macro download pages. If you decline, the site skips loading Adsterra on those pages.
+          </p>
+          <p>
             Your choice is saved in this browser (<Key>gdmacros:advertising</Key>) without an automatic
             expiration. You can change it here at any time and use the catalog either way. Clearing
             your site data removes this preference.

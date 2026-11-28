@@ -12,9 +12,8 @@ let temporaryChoice: Choice | null = null;
 
 function getChoice() {
   const { hostname } = window.location;
-  const vercelEnvironment = process.env.NEXT_PUBLIC_VERCEL_ENV;
-  const isVercelPreview = vercelEnvironment === "preview" || (!vercelEnvironment && hostname.endsWith(".vercel.app"));
-  if (!isVercelPreview && process.env.NEXT_PUBLIC_BANNER_AD_PREVIEW !== "1") return "unavailable";
+  const isProductionDomain = hostname === "gdmacros.com" || hostname === "www.gdmacros.com";
+  if (!isProductionDomain && process.env.NEXT_PUBLIC_BANNER_AD_PREVIEW !== "1") return "unavailable";
 
   if (temporaryChoice) return temporaryChoice;
   try {

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { CHANGED, notifyChanged, STORE_KEYS } from "@/lib/localStore";
+import AdBlockNotice from "./AdBlockNotice";
 import { ShieldIcon, XIcon } from "./icons";
 
 type Choice = "allowed" | "declined";
@@ -55,6 +56,7 @@ export function AdvertisingConsentPopup({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [showDeclineNotice, setShowDeclineNotice] = useState(false);
+  const [dismissedAdBlockNotice, setDismissedAdBlockNotice] = useState(false);
   const hasAdPlacement = pathname === "/" || pathname === "/legacy"
     || pathname.startsWith("/macro/") || pathname.startsWith("/legacy/macro/");
   const needsChoice = choice === null && hasAdPlacement;
@@ -73,6 +75,14 @@ export function AdvertisingConsentPopup({ children }: { children: ReactNode }) {
   }
 
   if (!needsChoice) {
+    if (hasAdPlacement && choice === "allowed" && !dismissedAdBlockNotice) {
+      return (
+        <>
+          {children}
+          <AdBlockNotice key={pathname} onDismiss={() => setDismissedAdBlockNotice(true)} />
+        </>
+      );
+    }
     if (!hasAdPlacement || choice !== "declined" || !showDeclineNotice) return children;
 
     return (

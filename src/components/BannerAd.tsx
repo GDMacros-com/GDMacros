@@ -42,6 +42,7 @@ function ActiveBanner({ placement }: { placement: Placement }) {
     const options = { ...banner, format: "iframe", params: {} };
     const page = window as Window & { atOptions?: typeof options };
     const script = document.createElement("script");
+    script.dataset.gdmAdUnit = "true";
     script.setAttribute("data-cfasync", "false");
     script.src = `https://bauval.org/22/${banner.key}`;
     script.async = false;

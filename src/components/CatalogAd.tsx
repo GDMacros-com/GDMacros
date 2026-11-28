@@ -27,6 +27,7 @@ function ActiveNativeBanner() {
     desktop.addEventListener("change", handleNarrowScreen);
 
     const script = document.createElement("script");
+    script.dataset.gdmAdUnit = "true";
     script.async = true;
     script.fetchPriority = "high";
     script.setAttribute("data-cfasync", "false");

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { CHANGED, notifyChanged, STORE_KEYS } from "@/lib/localStore";
+import { isAdvertisingAvailable } from "@/lib/advertising";
 import { ShieldIcon, XIcon } from "./icons";
 
 type Choice = "allowed" | "declined";
@@ -11,10 +12,7 @@ const choiceKey = STORE_KEYS.advertising;
 let temporaryChoice: Choice | null = null;
 
 function getChoice() {
-  const { hostname } = window.location;
-  const vercelEnvironment = process.env.NEXT_PUBLIC_VERCEL_ENV;
-  const isVercelPreview = vercelEnvironment === "preview" || (!vercelEnvironment && hostname.endsWith(".vercel.app"));
-  if (!isVercelPreview && process.env.NEXT_PUBLIC_BANNER_AD_PREVIEW !== "1") return "unavailable";
+  if (!isAdvertisingAvailable(window.location.hostname)) return "unavailable";
 
   if (temporaryChoice) return temporaryChoice;
   try {

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import MacroBrowser from "@/components/MacroBrowser";
+import NativeBannerAd from "@/components/NativeBannerAd";
 import { getAllLevels } from "@/lib/macros";
 
 export const metadata: Metadata = {
@@ -18,6 +19,7 @@ export default function LegacyCatalogPage() {
         <Link href="/" className="font-medium text-accent-soft hover:underline">2.2091 catalog</Link>{" "}
         for new uploads.
       </p>
+      <NativeBannerAd />
       <MacroBrowser levels={getAllLevels(true)} legacy />
     </div>
   );

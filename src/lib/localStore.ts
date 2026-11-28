@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { advertisingStorageKey } from "@/lib/advertising";
 import { PENDING_PREFIX } from "@/lib/favoritesRules";
 
 /**
@@ -34,7 +33,7 @@ export const STORE_KEYS = {
   sort: "gdmacros:sort",
   /** List or grid. */
   view: "gdmacros:view",
-  advertising: advertisingStorageKey,
+  advertising: "gdmacros:advertising",
 } as const;
 
 /** How many recently viewed entries to keep. Two rows' worth on desktop. */

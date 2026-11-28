@@ -1,4 +1,5 @@
 import FpsBadge from "@/components/FpsBadge";
+import BannerAd from "@/components/BannerAd";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -200,7 +201,7 @@ export default function MacroDetailPage({ slug, legacy = false }: { slug: string
   const many = level.macros.length > 1;
 
   return (
-    <div className="mx-auto w-full max-w-[740px] px-4 py-7 sm:px-6 sm:py-9">
+    <div className="relative mx-auto w-full max-w-[740px] px-4 py-7 sm:px-6 sm:py-9">
       <StructuredData level={level} />
       {/* Records the visit in this browser only, for "Recently viewed". */}
       {!legacy && <TrackView slug={level.slug} /> }
@@ -285,6 +286,8 @@ export default function MacroDetailPage({ slug, legacy = false }: { slug: string
           </Link>
         </p>
       </section>
+
+      <BannerAd placement="download" />
 
       <div className="mt-8 flex flex-wrap items-center justify-center gap-2.5">
         <a

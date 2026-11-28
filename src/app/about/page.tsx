@@ -6,7 +6,6 @@ import { site } from "@/lib/site";
 import { SUPPORT_EMAIL, SUPPORT_MAILTO } from "@/lib/support";
 import DiscordCommunity from "@/components/DiscordCommunity";
 import DiscordOwnerCards from "@/components/DiscordOwnerCard";
-import SponsorOptions from "@/components/SponsorOptions";
 
 export const metadata: Metadata = {
   // Leads with the search phrase rather than the word "About", which nobody
@@ -113,7 +112,6 @@ export default function AboutPage() {
       </section>
 
       <DiscordCommunity />
-      <SponsorOptions basePath={process.env.NEXT_BASE_PATH ?? ""} />
 
       <p className="mt-10 text-[12.5px] text-muted">
         Not affiliated with, endorsed by, or connected to RobTop Games.

@@ -136,6 +136,11 @@ export default function PrivacyPage() {
             <a className="text-accent-soft underline" href="https://adsterra.com/cookies/">Adsterra cookies policy</a>.
           </p>
           <p>
+              Display ads appear on the home page, the legacy catalog and the install guide. The
+              sponsored offers on the About page can open an advertiser’s website or a page with
+              additional Adsterra formats, including ads that open in a separate tab.
+            </p>
+            <p>
             Your choice is saved in this browser (<Key>gdmacros:advertising</Key>) without an automatic
             expiration. You can change it here at any time and use the catalog either way. Clearing
             your site data removes this preference.

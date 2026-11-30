@@ -14,10 +14,8 @@ import { NextResponse } from "next/server";
  * couple publishing to the availability and permissions of an access token.
  * This endpoint answers the question with no secret at all: the publisher
  * knows the commit sha it just created, and polls
- * https://www.gdmacros.com/api/version until production reports that sha. When
- * it matches, the deployment serving the real domain is definitively built
- * from that commit. The separate analytics panel may use a Vercel token, but
- * publishing deliberately does not depend on it.
+ * https://www.gdmacros.com/api/version. If a later deployment was promoted
+ * first, the publisher checks its catalog snapshot for the uploaded asset.
  *
  * A git commit sha is public information. It is in the repository, which is
  * public, and it leaks nothing about the build, the environment or any secret.

@@ -328,5 +328,22 @@
         "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-60619762/Delfonox-Slovakia-Denouement-Eclipse.gdr2"
       }
     ]
+  },
+  {
+    "name": "Sakupen Egg",
+    "creator": "Sivlol",
+    "levelId": "58002670",
+    "video": "https://www.youtube.com/watch?v=M61Vqi6ryj8",
+    "addedAt": "2026-11-30",
+    "macros": [
+      {
+        "author": "Delfonox Slovakia",
+        "recorder": "Eclipse",
+        "fps": 60,
+        "testedAt": "2026-11-30",
+        "downloadType": "GitHub",
+        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-58002670/Delfonox-Slovakia-Sakupen-Egg-Eclipse.gdr2"
+      }
+    ]
   }
 ]

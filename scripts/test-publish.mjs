@@ -97,6 +97,7 @@ function makeGitHub() {
     assets: new Map(), // releaseId -> [{ id, name, size, browser_download_url, digest }]
     catalog: { text: "[]\n", sha: "sha-0" },
     commits: [],
+    catalogsByCommit: new Map(),
     nextId: 1000,
     // queue of { match(url, method), status, body } consumed in order
     failures: [],
@@ -197,10 +198,13 @@ function makeGitHub() {
 
     // Read catalog
     if (/\/contents\/data\/macros\.json\?ref=/.test(url) && method === "GET") {
+      const ref = new URL(url).searchParams.get("ref");
+      const snapshot = ref === "main" ? gh.catalog : gh.catalogsByCommit.get(ref);
+      if (!snapshot) return json({}, 404);
       return json({
-        content: Buffer.from(gh.catalog.text, "utf8").toString("base64"),
+        content: Buffer.from(snapshot.text, "utf8").toString("base64"),
         encoding: "base64",
-        sha: gh.catalog.sha,
+        sha: snapshot.sha,
       });
     }
 
@@ -216,6 +220,7 @@ function makeGitHub() {
         sha: `sha-${gh.commits.length + 1}`,
       };
       gh.commits.push({ sha, message: body.message });
+      gh.catalogsByCommit.set(sha, gh.catalog);
       return json({ commit: { sha } });
     }
 
@@ -681,6 +686,54 @@ async function main() {
     eq("legacy releases: current tag stays current", gh.releases[1].tag_name, "level-2.2091-123");
     result = await releases.renameLegacyReleases();
     eq("legacy releases: repeat runs skip migrated tags", result.renamed, 0);
+  });
+
+  await scenario(async (gh) => {
+    const ids = [UUID_B, "44444444-4444-4444-8444-444444444444"];
+    const databases = new Map(ids.map((id, index) => [
+      id,
+      makeSupabase(baseSubmission({ submission_id: id, macro_author: `Author ${index + 1}` })),
+    ]));
+    let batchCloses = 0;
+    const client = {
+      rpc: async (name, args) => {
+        if (name === "finish_processing_batch") {
+          batchCloses++;
+          const envelopes = {};
+          for (const id of args.p_ids) {
+            const { data, error } = await databases.get(id).client.rpc("finish_processing", { p_id: id });
+            if (error) return { error };
+            envelopes[id] = data;
+          }
+          return { data: envelopes };
+        }
+        return databases.get(args.p_id).client.rpc(name, args);
+      },
+    };
+    const prepared = await pub.preparePublishBatch(client, ids, async () => ({ ok: true }));
+    check("batch: all assets prepared", prepared.every((item) => item.ok && item.state === "asset_uploaded"));
+    eq("batch: asset preparation makes no catalog commits", gh.commits.length, 0);
+
+    gh.failOnce((url, method) => method === "PUT" && url.includes("/contents/"), 409, { message: "stale sha" });
+    const committed = await pub.commitPublishBatch(client, ids);
+    eq("batch: only one successful catalog commit", gh.commits.length, 1);
+    check("batch: both macros are in the same commit", committed.every((item) =>
+      item.commitSha === gh.commits[0].sha && gh.catalog.text.includes(item.assetUrl)), JSON.stringify(committed));
+
+    const checks = () => gh.calls.filter((call) => call.endsWith("/api/version")).length;
+    const waiting = await pub.finishPublishBatch(client, ids);
+    check("batch: both wait for production", waiting.every((item) => item.ok && !item.finished));
+    eq("batch: polling checks production once for both", checks(), 1);
+    eq("batch: nothing closes before production", batchCloses, 0);
+
+    // Production skipped the exact catalog commit and serves a newer snapshot.
+    gh.productionCommit = "e".repeat(40);
+    gh.catalogsByCommit.set(gh.productionCommit, gh.catalog);
+    const finished = await pub.finishPublishBatch(client, ids);
+    check("batch: both finish from the newer live catalog", finished.every((item) => item.finished));
+    eq("batch: both close in one operation", batchCloses, 1);
+    eq("batch: still one production check per poll", checks(), 2);
+    eq("batch: one deployed catalog read", gh.calls.filter((call) => call.endsWith(`ref=${gh.productionCommit}`)).length, 1);
   });
 
   // -- happy path, brand new level release --

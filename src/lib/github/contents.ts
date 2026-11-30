@@ -21,15 +21,15 @@ export interface CatalogFile {
 }
 
 /**
- * The CURRENT catalog on `main`.
+ * The current catalog on `main`, or the snapshot at a deployed commit.
  *
  * Deliberately fetched from GitHub every time rather than read off disk. The
  * copy bundled into the running deployment is a snapshot from build time and
  * will be stale the moment anybody else publishes.
  */
-export async function getCatalogFile(): Promise<CatalogFile> {
+export async function getCatalogFile(ref = PRODUCTION_BRANCH): Promise<CatalogFile> {
   const res = await ghFetch<{ content?: string; encoding?: string; sha?: string }>({
-    url: `${REPO_BASE}/contents/${CATALOG_PATH}?ref=${PRODUCTION_BRANCH}`,
+    url: `${REPO_BASE}/contents/${CATALOG_PATH}?ref=${encodeURIComponent(ref)}`,
   });
 
   const body = res.data;

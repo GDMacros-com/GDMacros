@@ -31,7 +31,7 @@ let claims = 0, sends = 0, records = 0, status = 200, claimError = false, empty 
 globalThis.__announcementCatalog = [level];
 globalThis.__announcementDb = {
   rpc: async () => { claims++; return { error: claimError, data: empty ? [] : [{ submission_id: 'test', lease_id: 'lease', level_id: level.levelId, macro_author: 'ExampleUser' }] }; },
-  from: () => ({ update: () => { records++; return { eq: () => ({ eq: async () => ({ error: null }) }) }; } }),
+  from: () => ({ update: () => { records++; return { eq: async () => ({ error: null }) }; } }),
 };
 globalThis.fetch = async (url, options) => {
   sends++;
@@ -59,4 +59,34 @@ globalThis.fetch = async () => { throw new Error('simulated timeout'); };
 assert.equal(await sendMacroAnnouncement('test'), 'failed');
 claimError = true;
 assert.equal(await sendMacroAnnouncement('test'), 'failed');
+const levels = Array.from({ length: 5 }, (_, index) => ({
+  name: `Level ${index + 1}`, levelId: String(index + 1), slug: `level-${index + 1}`,
+}));
+globalThis.__announcementCatalog = levels;
+const batch = levels.map((item) => ({
+  submission_id: item.levelId, lease_id: 'shared-lease', batch_id: 'batch',
+  level_id: item.levelId, macro_author: `Creator ${item.levelId}`,
+}));
+let batchSends = 0;
+globalThis.__announcementDb.rpc = async () => ({ data: batch, error: null });
+globalThis.__announcementDb.from = () => ({
+  update: () => ({ eq: async (field, value) => {
+    assert.equal(field, 'lease_id');
+    assert.equal(value, 'shared-lease');
+    return { error: null };
+  } }),
+});
+globalThis.fetch = async (_, options) => {
+  batchSends++;
+  const message = JSON.parse(options.body);
+  assert.equal(message.embeds.length, 1);
+  assert.equal(message.embeds[0].title, '5 macros accepted');
+  assert.equal(message.content, embed.content);
+  for (const item of levels) {
+    assert.ok(message.embeds[0].description.includes(`/macro/${item.slug}) by Creator ${item.levelId}`));
+  }
+  return new Response('{}');
+};
+assert.equal(await sendMacroAnnouncement('1'), 'sent');
+assert.equal(batchSends, 1);
 console.log('Announcement payload, custom slugs, missing configuration, claims, delivery and failure checks passed (mocked network).');

@@ -23,7 +23,7 @@ import {
 import { githubErrorMessage } from "@/lib/github/client";
 import { isPublisherConfigured } from "@/lib/github/config";
 import { site } from "@/lib/site";
-import { applyPublication, todayIso } from "./catalog";
+import { applyPublication, parseCatalog, todayIso, type PublicationInput } from "./catalog";
 import { assetCandidates, currentReleaseTagFor } from "./assetName";
 
 /**
@@ -156,39 +156,64 @@ async function noteError(
   await supabase.rpc("record_publish_error", { p_id: id, p_stage: stage, p_error: error });
 }
 
-/**
- * Is production serving this exact commit?
- *
- * Asks the live domain rather than a Vercel API, so this needs no token and no
- * new secret. A commit sha is public information.
- */
-export async function productionIsServing(commitSha: string): Promise<boolean> {
+type PublishClient = Pick<SupabaseClient, "rpc" | "from">;
+type Notify = (notificationId: string) => Promise<void>;
+
+interface PreparedPublication {
+  submissionId: string;
+  state: Exclude<PublishState, "not_started">;
+  assetUrl: string | null;
+  assetName: string | null;
+  commitSha: string | null;
+  input: PublicationInput | null;
+}
+
+type Preparation = PreparedPublication | PublishProgress;
+type UploadResult = { assetUrl: string; assetName: string } | PublishProgress;
+type WithRelease = (levelId: string, work: () => Promise<UploadResult>) => Promise<UploadResult>;
+
+async function getProductionCommit(): Promise<string | null> {
   try {
     const res = await fetch(`${site.url}/api/version`, {
       cache: "no-store",
       headers: { accept: "application/json" },
       signal: AbortSignal.timeout(10_000),
     });
-    if (!res.ok) return false;
+    if (!res.ok) return null;
     const body = (await res.json()) as { commit?: string | null };
-    return typeof body?.commit === "string" && body.commit === commitSha;
+    return typeof body?.commit === "string" ? body.commit : null;
   } catch {
-    // A network blip is "not yet", never "failed". The caller keeps waiting.
-    return false;
+    return null;
   }
 }
 
-/**
- * Runs the publication as far as it can get, then reports where it stopped.
- *
- * Safe to call repeatedly. That is the entire point: the button, a retry after
- * an error, and a second admin resuming the job all call exactly this.
- */
-export async function runPublish(
-  supabase: Pick<SupabaseClient, "rpc" | "from">,
+/** Share the live version and any deployed catalog lookup across one poll. */
+function productionCheck() {
+  let version: Promise<string | null> | undefined;
+  let links: Promise<Set<string> | undefined> | undefined;
+  return async (expected: string, assetUrl: string | null): Promise<boolean> => {
+    const deployed = await (version ??= getProductionCommit());
+    if (!deployed) return false;
+    if (deployed === expected) return true;
+    if (!assetUrl || !/^[0-9a-f]{40}$/.test(deployed)) return false;
+
+    // Vercel can promote a newer commit before this poll sees the original.
+    // Verify the actual download in the deployed snapshot in that case.
+    links ??= getCatalogFile(deployed)
+      .then(({ text }) => new Set(parseCatalog(text)?.flatMap((level) =>
+        (level.macros ?? []).map((macro) => macro.downloadLink),
+      )))
+      .catch(() => undefined);
+    return (await links)?.has(assetUrl) ?? false;
+  };
+}
+
+async function preparePublication(
+  supabase: PublishClient,
   submissionId: string,
-  onResultNotification?: (notificationId: string) => Promise<void>,
-): Promise<PublishProgress> {
+  phase: "single" | "upload" | "commit" | "finalise",
+  withRelease?: WithRelease,
+): Promise<Preparation> {
   if (!isPublisherConfigured) {
     return {
       ok: false,
@@ -249,23 +274,34 @@ export async function runPublish(
     };
   }
 
-  let state: PublishState = sub.state;
-  let assetUrl = sub.asset_url;
-  let assetName = sub.asset_name;
-  let commitSha = sub.catalog_commit_sha;
+  if (sub.state === "catalog_committed" || sub.state === "live_verified") {
+    return {
+      submissionId,
+      state: sub.state,
+      assetUrl: sub.asset_url,
+      assetName: sub.asset_name,
+      commitSha: sub.catalog_commit_sha,
+      input: null,
+    };
+  }
+
+  if (phase === "finalise" || (phase === "commit" && sub.state !== "asset_uploaded")) {
+    return {
+      ok: false,
+      state: sub.state,
+      stage: phase === "finalise" ? "waiting-for-production" : "committing",
+      error: "This submission has not reached this publishing step. Resume it from Processing.",
+    };
+  }
 
   /* ---------------- canonical level identity ---------------- */
 
-  /*
-   * Resolved ONCE, before any step, because both the release title and the
-   * catalog entry need it and a resumed publication skips step 1 entirely.
-   * Doing it inside the upload block would mean a resume wrote the stored copy
-   * into the catalog while the release carried the canonical name.
-   */
+  // Both the release title and the catalog use the canonical level identity.
+  // Bulk commit reloads it from trusted sources after the upload request.
   let levelName = sub.level_name;
   let levelCreator = sub.level_creator;
 
-  if (state === "not_started" || state === "asset_uploaded") {
+  if (phase !== "upload" || sub.state === "not_started") {
     const looked = await lookupLevel(sub.level_id);
     if (looked.ok) {
       levelName = looked.data.name;
@@ -274,7 +310,7 @@ export async function runPublish(
       await noteError(supabase, submissionId, "validating", "level not found upstream");
       return {
         ok: false,
-        state,
+        state: sub.state,
         stage: "validating",
         error: "Geometry Dash no longer has that level id. Nothing was published.",
       };
@@ -284,166 +320,29 @@ export async function runPublish(
     // created. A third party being down should not block a review.
   }
 
-  /* ---------------- 1. upload the macro ---------------- */
-
-  if (state === "not_started") {
-    try {
-      const file = await downloadSubmissionObject(sub.submitted_by, sub.submission_id);
-      if (!file.ok) {
-        await noteError(supabase, submissionId, "uploading", "storage read failed");
-        return {
-          ok: false,
-          state,
-          stage: "uploading",
-          error: "The submitted file could not be read from storage. Nothing was published.",
-        };
-      }
-
-      // Revalidate the bytes themselves. They passed this at submission time,
-      // but this is the last moment before they become permanently public.
-      const check = checkReplay(file.bytes, sub.recorder);
-      if (!check.ok) {
-        await noteError(supabase, submissionId, "validating", "macro revalidation failed");
-        return {
-          ok: false,
-          state,
-          stage: "validating",
-          error: `That file no longer validates as a macro: ${check.error} Nothing was published.`,
-        };
-      }
-
-      const tag = sub.release_tag ?? currentReleaseTagFor(sub.level_id);
-
-      // Reuse the release recorded earlier if there is one; otherwise find or
-      // create it. createLevelRelease absorbs the two-admins-same-new-level
-      // race by re-reading the tag.
-      let releaseId = sub.release_id;
-      if (!releaseId) {
-        const existing = await getReleaseByTag(tag);
-        const release = existing ?? (await createLevelRelease(tag, levelName, sub.level_id));
-        releaseId = release.id;
-      }
-
-      const digest = sha256Hex(file.bytes);
-      const candidates = assetCandidates({
-        macroAuthor: sub.macro_author,
-        levelName,
-        recorder: sub.recorder,
-      });
-
-      /*
-       * RESERVE, THEN UPLOAD.
-       *
-       * The name is written to the database BEFORE the upload, so a crash
-       * between the two is recoverable: the retry arrives holding the same
-       * reserved name and adopts the asset rather than creating a second one.
-       *
-       * Recovering by content alone would be wrong. Two different submissions
-       * can hold byte-identical files, and the second adopting the first one's
-       * asset would make it skip its own catalog entry and finalise having
-       * published nothing.
-       *
-       * The loop exists for the case where the reservation goes stale because
-       * another publication took that name in between.
-       */
-      let uploadedAsset = null as Awaited<ReturnType<typeof uploadMacroAsset>> | null;
-      let reserved = sub.asset_name ?? null;
-
-      for (let attempt = 0; attempt < 6; attempt++) {
-        if (!reserved) {
-          const existing = await listReleaseAssets(releaseId);
-          reserved = firstFreeName(candidates, existing);
-          if (!reserved) {
-            throw new Error("Could not find a free filename for this macro");
-          }
-        }
-
-        const { error: intentErr } = await supabase.rpc("record_publish_intent", {
-          p_id: submissionId,
-          p_release_id: releaseId,
-          p_release_tag: tag,
-          p_asset_name: reserved,
-          p_asset_sha256: digest,
-        });
-        if (intentErr) {
-          const tagRejected = intentErr.code === "23514" && intentErr.message.includes("publish_tag_shape");
-          await noteError(supabase, submissionId, "uploading", tagRejected
-            ? "Database rejected the versioned GitHub release tag."
-            : "Could not reserve a GitHub asset filename.");
-          return {
-            ok: false,
-            state,
-            stage: "uploading",
-            error: tagRejected
-              ? "The database rejected the release tag. Apply migration 0027 and retry."
-              : "The publisher could not save the filename reservation. Retry is safe.",
-          };
-        }
-
-        const result = await uploadMacroAsset(releaseId, reserved, file.bytes);
-        if ("taken" in result) {
-          // Somebody else claimed that exact name. Choose the next free one.
-          reserved = null;
-          continue;
-        }
-        uploadedAsset = result;
-        break;
-      }
-
-      if (!uploadedAsset || "taken" in uploadedAsset) {
-        return {
-          ok: false,
-          state,
-          stage: "uploading",
-          error: "Could not reserve a filename for this macro. Retry is safe.",
-        };
-      }
-
-      // Record IMMEDIATELY. Everything above this line is now public and
-      // irreversible; a crash before this write is exactly what the reserved
-      // name above makes recoverable.
-      const { error: recErr } = await supabase.rpc("record_publish_asset", {
-        p_id: submissionId,
-        p_release_id: releaseId,
-        p_release_tag: tag,
-        p_asset_id: uploadedAsset.asset.id,
-        p_asset_name: uploadedAsset.asset.name,
-        p_asset_url: uploadedAsset.asset.browser_download_url,
-        p_asset_sha256: digest,
-      });
-      if (recErr) {
-        return {
-          ok: false,
-          state,
-          stage: "uploading",
-          error:
-            "The file was uploaded to GitHub but recording it failed. Retry: the publisher will find and reuse the existing upload rather than creating a duplicate.",
-        };
-      }
-
-      state = "asset_uploaded";
-      assetUrl = uploadedAsset.asset.browser_download_url;
-      assetName = uploadedAsset.asset.name;
-    } catch (e) {
-      const msg = githubErrorMessage(e);
-      await noteError(supabase, submissionId, "uploading", msg);
-      return { ok: false, state, stage: "uploading", error: `${msg} Nothing was finalised.` };
-    }
+  let { asset_url: assetUrl, asset_name: assetName } = sub;
+  if (sub.state === "not_started") {
+    const upload = () => uploadPublication(supabase, sub, levelName);
+    const result = await (withRelease ? withRelease(sub.level_id, upload) : upload());
+    if ("ok" in result) return result;
+    ({ assetUrl, assetName } = result);
+  }
+  if (!assetUrl) {
+    return {
+      ok: false,
+      state: "asset_uploaded",
+      stage: "committing",
+      error: "The upload is recorded without a download URL. This needs manual attention.",
+    };
   }
 
-  /* ---------------- 2. commit the catalog ---------------- */
-
-  if (state === "asset_uploaded") {
-    if (!assetUrl) {
-      return {
-        ok: false,
-        state,
-        stage: "committing",
-        error: "The upload is recorded without a download URL. This needs manual attention.",
-      };
-    }
-
-    const input = {
+  return {
+    submissionId,
+    state: "asset_uploaded",
+    assetUrl,
+    assetName,
+    commitSha: sub.catalog_commit_sha,
+    input: {
       levelId: sub.level_id,
       levelName,
       levelCreator,
@@ -453,110 +352,264 @@ export async function runPublish(
       fps: sub.fps,
       downloadLink: assetUrl,
       addedAt: todayIso(),
-    };
+    },
+  };
+}
 
-    let lastError = "";
-    for (let attempt = 1; attempt <= MAX_CATALOG_ATTEMPTS; attempt++) {
-      try {
-        // Always the CURRENT file from main, never the copy baked into this
-        // running deployment, which is a snapshot from build time.
-        const current = await getCatalogFile();
-        const applied = applyPublication(current.text, input);
-
-        if (!applied.ok) {
-          await noteError(supabase, submissionId, "committing", applied.error);
-          return { ok: false, state, stage: "committing", error: applied.error };
-        }
-
-        if (!applied.changed) {
-          // A previous attempt already committed this exact download link. The
-          // work is done; only our record of it is behind. Recover the sha to
-          // wait on rather than inventing one.
-          const recovered = sub.catalog_commit_sha ?? (await getLatestCatalogCommitSha());
-          if (!recovered) {
-            return {
-              ok: false,
-              state,
-              stage: "committing",
-              error:
-                "The macro is already in the catalog but the commit could not be identified. Retry, or check the repository.",
-            };
-          }
-          const { error: e2 } = await supabase.rpc("record_publish_commit", {
-            p_id: submissionId,
-            p_commit_sha: recovered,
-          });
-          if (e2) {
-            return {
-              ok: false,
-              state,
-              stage: "committing",
-              error: "The macro is already in the catalog but the commit could not be recorded.",
-            };
-          }
-          state = "catalog_committed";
-          commitSha = recovered;
-          break;
-        }
-
-        const message = `Add ${levelName} macro by ${sub.macro_author}`;
-        const { commitSha: sha } = await commitCatalog(applied.json, current.sha, message);
-
-        const { error: e3 } = await supabase.rpc("record_publish_commit", {
-          p_id: submissionId,
-          p_commit_sha: sha,
-        });
-        if (e3) {
-          return {
-            ok: false,
-            state,
-            stage: "committing",
-            error:
-              "The catalog was committed but recording it failed. Retry is safe: the macro will not be added twice.",
-          };
-        }
-
-        state = "catalog_committed";
-        commitSha = sha;
-        break;
-      } catch (e) {
-        if (isBranchProtectionRefusal(e)) {
-          const msg =
-            "GitHub refused the catalog commit, which usually means a branch rule is blocking the publisher on main. This needs a repository setting change, not a retry.";
-          await noteError(supabase, submissionId, "committing", msg);
-          return { ok: false, state, stage: "committing", error: msg };
-        }
-        if (isConcurrencyConflict(e) && attempt < MAX_CATALOG_ATTEMPTS) {
-          // Someone else committed between our read and our write. Re-read and
-          // re-apply. Never force: their publication must survive.
-          lastError = "Catalog update conflicted with another publication. Retrying safely.";
-          continue;
-        }
-        lastError = githubErrorMessage(e);
-        await noteError(supabase, submissionId, "committing", lastError);
-        return {
-          ok: false,
-          state,
-          stage: "committing",
-          error: `${lastError} The macro file is already published; retrying will not duplicate it.`,
-        };
-      }
-    }
-
-    if (state !== "catalog_committed") {
+async function uploadPublication(
+  supabase: PublishClient,
+  sub: TrustedSubmission,
+  levelName: string,
+): Promise<UploadResult> {
+  const submissionId = sub.submission_id;
+  const state = "not_started";
+  try {
+    const file = await downloadSubmissionObject(sub.submitted_by, sub.submission_id);
+    if (!file.ok) {
+      await noteError(supabase, submissionId, "uploading", "storage read failed");
       return {
         ok: false,
         state,
-        stage: "committing",
-        error: lastError || "The catalog could not be updated. Retrying is safe.",
+        stage: "uploading",
+        error: "The submitted file could not be read from storage. Nothing was published.",
       };
     }
+
+    // Revalidate the bytes themselves. They passed this at submission time,
+    // but this is the last moment before they become permanently public.
+    const check = checkReplay(file.bytes, sub.recorder);
+    if (!check.ok) {
+      await noteError(supabase, submissionId, "validating", "macro revalidation failed");
+      return {
+        ok: false,
+        state,
+        stage: "validating",
+        error: `That file no longer validates as a macro: ${check.error} Nothing was published.`,
+      };
+    }
+
+    const tag = sub.release_tag ?? currentReleaseTagFor(sub.level_id);
+
+    // Reuse the release recorded earlier if there is one; otherwise find or
+    // create it. createLevelRelease absorbs the two-admins-same-new-level
+    // race by re-reading the tag.
+    let releaseId = sub.release_id;
+    if (!releaseId) {
+      const existing = await getReleaseByTag(tag);
+      const release = existing ?? (await createLevelRelease(tag, levelName, sub.level_id));
+      releaseId = release.id;
+    }
+
+    const digest = sha256Hex(file.bytes);
+    const candidates = assetCandidates({
+      macroAuthor: sub.macro_author,
+      levelName,
+      recorder: sub.recorder,
+    });
+
+    /*
+     * RESERVE, THEN UPLOAD.
+     *
+     * The name is written to the database BEFORE the upload, so a crash
+     * between the two is recoverable: the retry arrives holding the same
+     * reserved name and adopts the asset rather than creating a second one.
+     *
+     * Recovering by content alone would be wrong. Two different submissions
+     * can hold byte-identical files, and the second adopting the first one's
+     * asset would make it skip its own catalog entry and finalise having
+     * published nothing.
+     *
+     * The loop exists for the case where the reservation goes stale because
+     * another publication took that name in between.
+     */
+    let uploadedAsset = null as Awaited<ReturnType<typeof uploadMacroAsset>> | null;
+    let reserved = sub.asset_name ?? null;
+
+    for (let attempt = 0; attempt < 6; attempt++) {
+      if (!reserved) {
+        const existing = await listReleaseAssets(releaseId);
+        reserved = firstFreeName(candidates, existing);
+        if (!reserved) {
+          throw new Error("Could not find a free filename for this macro");
+        }
+      }
+
+      const { error: intentErr } = await supabase.rpc("record_publish_intent", {
+        p_id: submissionId,
+        p_release_id: releaseId,
+        p_release_tag: tag,
+        p_asset_name: reserved,
+        p_asset_sha256: digest,
+      });
+      if (intentErr) {
+        const tagRejected = intentErr.code === "23514" && intentErr.message.includes("publish_tag_shape");
+        await noteError(supabase, submissionId, "uploading", tagRejected
+          ? "Database rejected the versioned GitHub release tag."
+          : "Could not reserve a GitHub asset filename.");
+        return {
+          ok: false,
+          state,
+          stage: "uploading",
+          error: tagRejected
+            ? "The database rejected the release tag. Apply migration 0027 and retry."
+            : "The publisher could not save the filename reservation. Retry is safe.",
+        };
+      }
+
+      const result = await uploadMacroAsset(releaseId, reserved, file.bytes);
+      if ("taken" in result) {
+        // Somebody else claimed that exact name. Choose the next free one.
+        reserved = null;
+        continue;
+      }
+      uploadedAsset = result;
+      break;
+    }
+
+    if (!uploadedAsset || "taken" in uploadedAsset) {
+      return {
+        ok: false,
+        state,
+        stage: "uploading",
+        error: "Could not reserve a filename for this macro. Retry is safe.",
+      };
+    }
+
+    // Record IMMEDIATELY. Everything above this line is now public and
+    // irreversible; a crash before this write is exactly what the reserved
+    // name above makes recoverable.
+    const { error: recErr } = await supabase.rpc("record_publish_asset", {
+      p_id: submissionId,
+      p_release_id: releaseId,
+      p_release_tag: tag,
+      p_asset_id: uploadedAsset.asset.id,
+      p_asset_name: uploadedAsset.asset.name,
+      p_asset_url: uploadedAsset.asset.browser_download_url,
+      p_asset_sha256: digest,
+    });
+    if (recErr) {
+      return {
+        ok: false,
+        state,
+        stage: "uploading",
+        error:
+          "The file was uploaded to GitHub but recording it failed. Retry: the publisher will find and reuse the existing upload rather than creating a duplicate.",
+      };
+    }
+
+    return { assetUrl: uploadedAsset.asset.browser_download_url, assetName: uploadedAsset.asset.name };
+  } catch (e) {
+    const msg = githubErrorMessage(e);
+    await noteError(supabase, submissionId, "uploading", msg);
+    return { ok: false, state, stage: "uploading", error: `${msg} Nothing was finalised.` };
   }
+}
+
+function publicationProgress(publication: PreparedPublication): PublishProgress {
+  const { state, assetUrl, assetName, commitSha } = publication;
+  return {
+    ok: true,
+    state,
+    stage: state === "asset_uploaded" ? "committing" : "waiting-for-production",
+    assetUrl,
+    assetName,
+    commitSha,
+  };
+}
+
+async function commitPublications(
+  supabase: PublishClient,
+  publications: PreparedPublication[],
+): Promise<Map<string, Preparation>> {
+  const results = new Map<string, Preparation>();
+  const pending = publications.filter((item) => item.input !== null);
+  for (const item of publications) {
+    if (!item.input) results.set(item.submissionId, item);
+  }
+  if (!pending.length) return results;
+
+  for (let attempt = 1; attempt <= MAX_CATALOG_ATTEMPTS; attempt++) {
+    let sha: string | null;
+    let applied: PreparedPublication[];
+    try {
+      const current = await getCatalogFile();
+      let catalog = current.text;
+      let changed = false;
+      applied = [];
+      for (const item of pending) {
+        const update = applyPublication(catalog, item.input!);
+        if (!update.ok) {
+          await noteError(supabase, item.submissionId, "committing", update.error);
+          results.set(item.submissionId, {
+            ok: false,
+            state: item.state,
+            stage: "committing",
+            error: update.error,
+          });
+          continue;
+        }
+        applied.push(item);
+        if (update.changed) {
+          catalog = update.json;
+          changed = true;
+        }
+      }
+      if (!applied.length) return results;
+
+      if (changed) {
+        const first = applied[0].input!;
+        const message = applied.length === 1
+          ? `Add ${first.levelName} macro by ${first.macroAuthor}`
+          : `Publish ${applied.length} macros`;
+        ({ commitSha: sha } = await commitCatalog(catalog, current.sha, message));
+      } else {
+        // A previous attempt wrote the catalog before recording its SHA.
+        sha = await getLatestCatalogCommitSha();
+      }
+    } catch (e) {
+      if (isConcurrencyConflict(e) && attempt < MAX_CATALOG_ATTEMPTS) continue;
+      const message = isBranchProtectionRefusal(e)
+        ? "GitHub refused the catalog commit. Check the branch rules for the publisher on main."
+        : `${githubErrorMessage(e)} The macro file is already uploaded and can be retried safely.`;
+      await Promise.all(pending.map(async (item) => {
+        if (results.has(item.submissionId)) return;
+        await noteError(supabase, item.submissionId, "committing", message);
+        results.set(item.submissionId, { ok: false, state: item.state, stage: "committing", error: message });
+      }));
+      return results;
+    }
+
+    await Promise.all(applied.map(async (item) => {
+      const commitSha = sha ?? item.commitSha;
+      const recorded = commitSha && await supabase.rpc("record_publish_commit", {
+        p_id: item.submissionId,
+        p_commit_sha: commitSha,
+      });
+      results.set(item.submissionId, recorded && !recorded.error
+        ? { ...item, state: "catalog_committed", commitSha, input: null }
+        : {
+            ok: false,
+            state: item.state,
+            stage: "committing",
+            error: "The catalog contains the macro but the commit could not be recorded. Retry from Processing.",
+          });
+    }));
+    return results;
+  }
+  return results;
+}
+
+async function verifyProduction(
+  supabase: PublishClient,
+  publication: PreparedPublication,
+  isLive: ReturnType<typeof productionCheck>,
+): Promise<Preparation> {
+  const { submissionId, assetUrl, commitSha, state } = publication;
 
   /* ---------------- 3. wait for production ---------------- */
 
   if (state === "catalog_committed") {
-    const expected = commitSha ?? sub.catalog_commit_sha;
+    const expected = commitSha;
     if (!expected) {
       return {
         ok: false,
@@ -568,16 +621,9 @@ export async function runPublish(
 
     // ONE check. Vercel takes a couple of minutes, and a serverless request
     // must not sit and sleep through it. The admin UI polls this again.
-    const live = await productionIsServing(expected);
+    const live = await isLive(expected, assetUrl);
     if (!live) {
-      return {
-        ok: true,
-        state,
-        stage: "waiting-for-production",
-        assetUrl,
-        assetName,
-        commitSha: expected,
-      };
+      return publicationProgress(publication);
     }
 
     const { error: e4 } = await supabase.rpc("record_publish_live", { p_id: submissionId });
@@ -590,8 +636,43 @@ export async function runPublish(
         commitSha: expected,
       };
     }
-    state = "live_verified";
+    return { ...publication, state: "live_verified" };
   }
+
+  return publication;
+}
+
+async function cleanUpPublication(
+  submissionId: string,
+  data: unknown,
+  onResultNotification?: Notify,
+): Promise<void> {
+  const finish = parseFinishEnvelope(data);
+  if (finish.storagePath) {
+    const { deleteSubmissionObjectByPath } = await import("@/lib/supabase/storage-admin");
+    const cleaned = await deleteSubmissionObjectByPath(finish.storagePath);
+    if (!cleaned.ok) console.error("[publish] orphaned object after publishing", { id: submissionId });
+  }
+
+  if (finish.notificationId && onResultNotification) {
+    try {
+      await onResultNotification(finish.notificationId);
+    } catch {
+      // The email stays queued for retry.
+    }
+  }
+}
+
+function finishedPublication(publication: PreparedPublication): PublishProgress {
+  return { ...publicationProgress(publication), state: "finished", stage: "published", finished: true };
+}
+
+async function finishPublication(
+  supabase: PublishClient,
+  publication: PreparedPublication,
+  onResultNotification?: Notify,
+): Promise<PublishProgress> {
+  const { submissionId, assetUrl, assetName, commitSha, state } = publication;
 
   /* ---------------- 4. finalise ---------------- */
 
@@ -678,32 +759,107 @@ export async function runPublish(
     // visible row pointing at a missing file.
     await sendMacroAnnouncement(submissionId);
 
-    const finish = parseFinishEnvelope(finishData);
-    if (finish.storagePath) {
-      const { deleteSubmissionObjectByPath } = await import("@/lib/supabase/storage-admin");
-      const cleaned = await deleteSubmissionObjectByPath(finish.storagePath);
-      if (!cleaned.ok) console.error("[publish] orphaned object after publishing", { id: submissionId });
-    }
-
-    if (finish.notificationId && onResultNotification) {
-      try {
-        await onResultNotification(finish.notificationId);
-      } catch {
-        // Publishing and its in-app result already committed. Email is a
-        // best-effort side effect and can be retried from the queued job.
-      }
-    }
-
-    return {
-      ok: true,
-      state: "finished",
-      stage: "published",
-      assetUrl,
-      assetName,
-      commitSha,
-      finished: true,
-    };
+    await cleanUpPublication(submissionId, finishData, onResultNotification);
+    return finishedPublication(publication);
   }
 
   return { ok: true, state, stage: "waiting-for-production", assetUrl, assetName, commitSha };
+}
+
+/** Prepare, commit and check production for a single submission. */
+export async function runPublish(
+  supabase: PublishClient,
+  submissionId: string,
+  onResultNotification?: Notify,
+): Promise<PublishProgress> {
+  const prepared = await preparePublication(supabase, submissionId, "single");
+  if (!("submissionId" in prepared)) return prepared;
+  const committed = (await commitPublications(supabase, [prepared])).get(submissionId)!;
+  if (!("submissionId" in committed)) return committed;
+  const live = await verifyProduction(supabase, committed, productionCheck());
+  return "submissionId" in live ? finishPublication(supabase, live, onResultNotification) : live;
+}
+
+export async function preparePublishBatch(
+  supabase: PublishClient,
+  ids: string[],
+  claim: (id: string) => Promise<{ ok: true } | { ok: false; error: string }>,
+): Promise<PublishProgress[]> {
+  const uploads = new Map<string, Promise<UploadResult>>();
+  const withRelease: WithRelease = (levelId, work) => {
+    // Same-level uploads share a release and filename namespace.
+    const upload = (uploads.get(levelId) ?? Promise.resolve()).catch(() => undefined).then(work);
+    uploads.set(levelId, upload);
+    return upload;
+  };
+
+  return Promise.all(ids.map(async (id) => {
+    try {
+      const claimed = await claim(id);
+      if (!claimed.ok) return { ...claimed, state: "not_started", stage: "validating" };
+      const result = await preparePublication(supabase, id, "upload", withRelease);
+      return "submissionId" in result ? publicationProgress(result) : result;
+    } catch {
+      return {
+        ok: false,
+        state: "not_started",
+        stage: "uploading",
+        error: "The request was interrupted. Resume it from Processing.",
+      };
+    }
+  }));
+}
+
+export async function commitPublishBatch(
+  supabase: PublishClient,
+  ids: string[],
+): Promise<PublishProgress[]> {
+  const items = await Promise.all(ids.map((id) => preparePublication(supabase, id, "commit")));
+  const prepared = items.filter((item): item is PreparedPublication => "submissionId" in item);
+  const committed = await commitPublications(supabase, prepared);
+  return items.map((item) => {
+    const result = "submissionId" in item ? committed.get(item.submissionId)! : item;
+    return "submissionId" in result ? publicationProgress(result) : result;
+  });
+}
+
+export async function finishPublishBatch(
+  supabase: PublishClient,
+  ids: string[],
+  onResultNotification?: Notify,
+): Promise<PublishProgress[]> {
+  const isLive = productionCheck();
+  const checked = await Promise.all(ids.map(async (id) => {
+    const item = await preparePublication(supabase, id, "finalise");
+    return "submissionId" in item ? verifyProduction(supabase, item, isLive) : item;
+  }));
+
+  const ready = checked.filter((item): item is PreparedPublication => "submissionId" in item);
+  const waiting = checked.some((item) => !("submissionId" in item) && item.ok);
+  if (waiting || !ready.length) {
+    return checked.map((item) => "submissionId" in item ? publicationProgress(item) : item);
+  }
+
+  // Closing the submissions, writing their results and enqueuing the group
+  // for Discord happen in one transaction. The cron can retry the whole embed.
+  const { data, error } = await supabase.rpc("finish_processing_batch", {
+    p_ids: ready.map((item) => item.submissionId),
+  });
+  if (error) {
+    // As with the single-submission finish, a lost response after a commit is
+    // recoverable by checking that the previously verified rows disappeared.
+    const closed = await Promise.all(ready.map((item) => submissionIsGone(supabase, item.submissionId)));
+    if (!closed.every(Boolean)) {
+      return checked.map((item) => "submissionId" in item
+        ? { ...publicationProgress(item), ok: false, stage: "finalising", error: "Could not close the batch. Resume it from Processing." }
+        : item);
+    }
+  }
+
+  const envelopes = data as Record<string, unknown> | null;
+  await Promise.all([
+    sendMacroAnnouncement(ready[0].submissionId),
+    ...ready.map((item) => cleanUpPublication(item.submissionId, envelopes?.[item.submissionId], onResultNotification)),
+  ]);
+  return checked.map((item) => "submissionId" in item ? finishedPublication(item) : item);
 }

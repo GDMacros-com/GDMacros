@@ -112,7 +112,7 @@ await check('direct moderation server actions reject ordinary users before side 
   calls = [];
   const actions = {
     submissions: ['startProcessing','releaseProcessing','finishProcessing','rejectSubmission','getSubmissionDownloadUrl','listSubmissionBans','banSubmissionEmail','unbanSubmissionEmail'],
-    publish: ['publishMacro','publishMacroForBatch','getPublishState','checkPublishProgress'],
+    publish: ['publishMacro','prepareMacroBatch','commitMacroBatch','finishMacroBatch','getPublishState','checkPublishProgress'],
     submissionEdit: ['updateSubmission'], submissionInspect: ['inspectSubmission'],
     adminTools: ['recordQualityCheck'],
     supportTickets: ['closeSupportTicket','banSupportTicketUser','unbanSupportTicketUser','deleteSupportTicket'],

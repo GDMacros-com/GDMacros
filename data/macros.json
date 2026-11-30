@@ -151,5 +151,22 @@
         "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-116135728/Elixir-PPLLlife-reupload-Silicate.slc"
       }
     ]
+  },
+  {
+    "name": "Deadlocked copyable",
+    "creator": "II Corgi11 II",
+    "levelId": "11431524",
+    "video": "https://www.youtube.com/watch?v=Ez71k4pW3LM",
+    "addedAt": "2026-11-30",
+    "macros": [
+      {
+        "author": "ProtogenVoxi",
+        "recorder": "Mega Hack",
+        "fps": 240,
+        "testedAt": "2026-11-30",
+        "downloadType": "GitHub",
+        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-11431524/ProtogenVoxi-Deadlocked-copyable-Mega-Hack.gdr2"
+      }
+    ]
   }
 ]

@@ -4,54 +4,35 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentStaff } from "@/lib/admin";
 import { sendSubmissionResultBestEffort } from "@/lib/actions/submissionResultEmail";
-import { runPublish, type PublishProgress } from "@/lib/publish/publisher";
+import { startProcessing } from "@/lib/actions/submissions";
+import {
+  commitPublishBatch,
+  finishPublishBatch,
+  preparePublishBatch,
+  runPublish,
+  type PublishProgress,
+} from "@/lib/publish/publisher";
 import { scheduleTrialModLogDelivery, trialModStaffClient } from "@/lib/trialMod";
 
-/**
- * The two entry points for automated publishing.
- *
- * A server action is a POST endpoint that anyone on the internet can call, so
- * the database checks each RPC's permissions. Trial moderators use a
- * server-only client for publishing checkpoints.
- *
- * THE BROWSER SENDS ONE THING: a submission id. Repository, release, tag, asset
- * name, download URL, level metadata, recorder, macro author and the catalog
- * payload are all derived on the server from the trusted row. Nothing a caller
- * sends can redirect the publisher at another repository or another file.
- */
+type PublishClient = Parameters<typeof runPublish>[0];
 
-/**
- * Publish, or resume publishing, one submission.
- *
- * Fully idempotent. The button, a retry after an error, a refresh and a second
- * admin picking the job up all call exactly this, and it does only the work
- * that has not already been done.
- */
-async function publishSubmission(id: string): Promise<PublishProgress> {
+async function withPublisher<T>(run: (supabase: PublishClient) => Promise<T>): Promise<T | { error: string }> {
   const staff = await getCurrentStaff();
-  if (!staff) {
-    return {
-      ok: false,
-      state: "not_started",
-      stage: "validating",
-      error: "You do not have permission to do that.",
-    };
-  }
+  if (!staff) return { error: "You do not have permission to do that." };
 
   const supabase = staff.role === "trial_mod" ? trialModStaffClient(staff.id) : await createClient();
-  if (!supabase) {
-    return { ok: false, state: "not_started", stage: "validating", error: "Publishing is unavailable right now." };
-  }
+  if (!supabase) return { error: "Publishing is unavailable right now." };
 
   try {
-    return await runPublish(supabase, id, sendSubmissionResultBestEffort);
+    return await run(supabase);
   } finally {
     if (staff.role === "trial_mod") scheduleTrialModLogDelivery(staff.id);
   }
 }
 
 export async function publishMacro(id: string): Promise<PublishProgress> {
-  const result = await publishSubmission(id);
+  const result = await withPublisher((supabase) => runPublish(supabase, id, sendSubmissionResultBestEffort));
+  if (!("ok" in result)) return { ...result, ok: false, state: "not_started", stage: "validating" };
 
   // Only once the submission is actually gone does the queue need refreshing.
   // Revalidating mid-publish would unmount the modal that is driving it, which
@@ -65,14 +46,30 @@ export async function publishMacro(id: string): Promise<PublishProgress> {
   return result;
 }
 
-/**
- * The same crash-safe publisher without route revalidation between items.
- * A bulk run is driven by the admin browser one submission at a time; refreshing
- * the route after every finished item would unmount and lose that in-memory
- * queue. The bulk UI refreshes once after the complete selection finishes.
- */
-export async function publishMacroForBatch(id: string): Promise<PublishProgress> {
-  return publishSubmission(id);
+async function runBatchAction(
+  ids: string[],
+  run: (supabase: PublishClient, ids: string[]) => Promise<PublishProgress[]>,
+  maxItems = 1000,
+) {
+  return withPublisher(async (supabase) => {
+    if (!Array.isArray(ids) || !ids.length || ids.length > maxItems || new Set(ids).size !== ids.length ||
+        ids.some((id) => typeof id !== "string" || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id))) {
+      return { error: "Invalid publishing selection." };
+    }
+    return { results: await run(supabase, ids) };
+  });
+}
+
+export async function prepareMacroBatch(ids: string[]) {
+  return runBatchAction(ids, (supabase, items) => preparePublishBatch(supabase, items, startProcessing), 5);
+}
+
+export async function commitMacroBatch(ids: string[]) {
+  return runBatchAction(ids, commitPublishBatch);
+}
+
+export async function finishMacroBatch(ids: string[]) {
+  return runBatchAction(ids, (supabase, items) => finishPublishBatch(supabase, items, sendSubmissionResultBestEffort));
 }
 
 export interface PublishStateView {

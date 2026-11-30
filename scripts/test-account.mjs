@@ -46,15 +46,11 @@ const src = {
   migration: read("supabase/migrations/0011_account_experience.sql"),
   // Read in order so a later migration that moves a legal version wins, the
   // same way the database sees it.
-  legalMigrations:
-    read("supabase/migrations/0011_account_experience.sql") +
-    read("supabase/migrations/0012_privacy_version_2026_08_24.sql") +
-    read("supabase/migrations/0018_adsense_legal_versions.sql") +
-    read("supabase/migrations/0019_mod_role.sql") +
-    read("supabase/migrations/0021_current_legal_versions.sql") +
-    read("supabase/migrations/0022_discord_privacy_version.sql") +
-    read("supabase/migrations/0023_current_legal_versions.sql") +
-    read("supabase/migrations/0025_direct_gd_legal_versions.sql"),
+  legalMigrations: fs.readdirSync(path.join(ROOT, "supabase/migrations"))
+    .filter((name) => /^\d+_.*\.sql$/.test(name))
+    .sort()
+    .map((name) => read(`supabase/migrations/${name}`))
+    .join("\n"),
   authors: read("src/lib/authors.ts"),
   authorPage: read("src/app/author/[slug]/page.tsx"),
   macroPage: read("src/components/MacroDetailPage.tsx"),
@@ -301,7 +297,9 @@ check("record RPC errors are checked", /const \{ data, error \}[\s\S]*return !er
 check("attempted expired jobs are swept globally", /where j\.status in \('sending', 'retryable'\)[\s\S]*first_attempt_at is not null[\s\S]*23 hours/i.test(src.migration));
 check("never-attempted jobs do not age out", /j\.first_attempt_at is null\s*or j\.first_attempt_at > now\(\) - interval '23 hours'/i.test(src.migration));
 check("accept and reject both kick best-effort delivery", (src.submissionAction.match(/sendSubmissionResultBestEffort/g) ?? []).length >= 3);
-check("the automated publisher parses the result envelope", /parseFinishEnvelope\(finishData\)/.test(src.publisher));
+check("the automated publisher passes the result envelope to cleanup",
+  /cleanUpPublication\(submissionId, finishData, onResultNotification\)/.test(src.publisher) &&
+  /parseFinishEnvelope\(data\)/.test(src.publisher));
 check("the automated publisher receives the email hook", /runPublish\(supabase, id, sendSubmissionResultBestEffort\)/.test(src.publishAction));
 check("review RPC return stays deploy-compatible text", /finish_processing\(p_id uuid\)[\s\S]*returns text/i.test(src.migration) && /reject_submission\(p_id uuid, p_reason text\)[\s\S]*returns text/i.test(src.migration));
 check("the action accepts both JSON envelopes and legacy paths", /JSON\.parse/.test(src.submissionAction) && /storagePath: data/.test(src.submissionAction));
@@ -353,11 +351,8 @@ check(
   // a later update moves it.
   let dbPrivacyVersion = null;
   for (const m of src.legalMigrations.matchAll(
-    /\('privacy',\s*'(\d{4}-\d{2}-\d{2})'/g,
-  )) dbPrivacyVersion = m[1];
-  for (const m of src.legalMigrations.matchAll(
-    /set\s+version\s*=\s*'(\d{4}-\d{2}-\d{2})'[\s\S]{0,200}?where\s+doc\s*=\s*'privacy'/gi,
-  )) dbPrivacyVersion = m[1];
+    /\('privacy',\s*'(\d{4}-\d{2}-\d{2})'|update\s+private\.legal_documents\s+set\s+version\s*=\s*'(\d{4}-\d{2}-\d{2})'[^;]*?where\s+doc\s*=\s*'privacy'/gi,
+  )) dbPrivacyVersion = m[1] ?? m[2];
 
   eq("the database mirrors the app's privacy version", dbPrivacyVersion, appPrivacyVersion);
 }

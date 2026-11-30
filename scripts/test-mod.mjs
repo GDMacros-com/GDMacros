@@ -320,6 +320,8 @@ await check('trial mods can review and reject but cannot manage support, blocks,
   await denied('select public.set_staff_role($1,$2,$3)', [ids.trial, ['trial_mod'], 'admin']);
   await denied('select public.begin_publish($1)', [publishId]);
   await denied('select public.finish_processing($1)', [publishId]);
+  await denied('select public.finish_processing_batch($1)', [[publishId]]);
+  await denied('select public.finish_processing_batch($1,$2)', [[publishId], ids.trial]);
   await denied('select public.record_publish_live($1)', [publishId]);
   await denied('select public.get_publish_state($1)', [publishId]);
   await denied('select public.trial_mod_staff_rpc($1,$2,$3)', [ids.trial,'begin_publish',{p_id:publishId}]);
@@ -342,7 +344,8 @@ await check('trial mods can review and reject but cannot manage support, blocks,
   assert.equal((await publish('get_publish_state'))[0].state, 'asset_uploaded');
   await publish('record_publish_commit', {p_commit_sha: 'b'.repeat(40)});
   await publish('record_publish_live');
-  await publish('finish_processing');
+  const [closed] = await rows('select public.finish_processing_batch($1,$2) as result', [[publishId], ids.trial]);
+  assert.ok(closed.result[publishId]);
   const events = await rows('select action, actor_username, detail from public.trial_mod_log_jobs');
   assert.deepEqual(events.map(event => event.action).sort(),
     ['accepted', 'details_edited', 'publish_live_verified', 'publish_not_started', 'rejected']);
@@ -350,6 +353,41 @@ await check('trial mods can review and reject but cannot manage support, blocks,
   assert.equal(events.find(event => event.action === 'rejected').detail, 'Invalid recording');
   await as('trial');
   assert.equal((await rows('select id from public.submissions where id=$1', [publishId])).length, 0);
+});
+
+await check('bulk closing is atomic and the announcement queue leases all five jobs together', async () => {
+  await db.exec('reset role');
+  const submitted = await rows(`insert into public.submissions(submitted_by,level_name,level_id,recorder,macro_author,file_size,fps,game_version)
+    select $1, 'Batch level ' || n, n::text, 'Silicate', 'Tester', 100, 240, '2.2091'
+    from generate_series(900, 904) n returning id,level_id`, [ids.user]);
+  const batchIds = submitted.map(item => item.id).sort();
+  await as('mod');
+  for (const { id, level_id: level } of submitted) {
+    await rows('select public.start_processing($1)', [id]);
+    await rows('select public.begin_publish($1)', [id]);
+    await rows("select public.record_publish_asset($1,1,$2,2,$3,$4,repeat('a',64))",
+      [id, `level-2.2091-${level}`, `batch-${level}.slc`, `https://example.test/batch-${level}.slc`]);
+    await rows("select public.record_publish_commit($1,repeat('b',40))", [id]);
+    if (id !== batchIds.at(-1)) await rows('select public.record_publish_live($1)', [id]);
+  }
+  await as('other');
+  await denied('select public.finish_processing_batch($1)', [batchIds]);
+  await as('mod');
+  await assert.rejects(rows('select public.finish_processing_batch($1)', [batchIds]), /not published|not live/);
+  assert.equal((await rows('select id from public.submissions where id=any($1)', [batchIds])).length, 5);
+  await rows('select public.record_publish_live($1)', [batchIds.at(-1)]);
+  const [closed] = await rows('select public.finish_processing_batch($1) as result', [batchIds]);
+  assert.equal(Object.keys(closed.result).length, 5);
+
+  await db.exec('reset role; set role service_role');
+  const group = await rows('select * from public.claim_macro_announcement($1)', [batchIds.at(-1)]);
+  assert.deepEqual(group.map(job => job.submission_id).sort(), batchIds);
+  assert.equal(new Set(group.map(job => job.batch_id)).size, 1);
+  assert.ok(group[0].batch_id);
+  assert.equal(new Set(group.map(job => job.lease_id)).size, 1);
+  assert.equal((await rows('select * from public.claim_macro_announcement($1)', [batchIds[0]])).length, 0);
+  await rows('update public.macro_announcement_jobs set sent_at=now() where lease_id=$1', [group[0].lease_id]);
+  assert.equal((await rows('select * from public.claim_macro_announcement($1)', [batchIds[0]])).length, 0);
 });
 
 await check('trial quality results queue logs and older staff views are ignored', async () => {

@@ -26,11 +26,13 @@ export function trialModStaffClient(actorId: string): Pick<SupabaseClient, "rpc"
   if (!db) return null;
   return {
     from: db.from.bind(db),
-    rpc: (operation, args) => db.rpc("trial_mod_staff_rpc", {
-      p_actor: actorId,
-      p_operation: operation,
-      p_args: args,
-    }),
+    rpc: (operation, args) => operation === "finish_processing_batch"
+      ? db.rpc("finish_processing_batch", { ...args, p_trial_actor: actorId })
+      : db.rpc("trial_mod_staff_rpc", {
+          p_actor: actorId,
+          p_operation: operation,
+          p_args: args,
+        }),
   };
 }
 

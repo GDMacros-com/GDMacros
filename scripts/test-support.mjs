@@ -198,11 +198,9 @@ console.log("Bulk publishing");
 check("only pending rows can be selected", /row\.status === "pending"/.test(src.queue));
 check("the queue offers select all and clear", /Select all pending/.test(src.queue) && /Clear selection/.test(src.queue));
 check("bulk publishing asks for confirmation", /Yes, publish all/.test(src.bulk));
-check("bulk publishing claims through the existing transition", /startProcessing\(row\.id\)/.test(src.bulk));
-check("bulk publishing uses the normal publisher", /publishMacroForBatch\(row\.id\)/.test(src.bulk));
-check("the batch action calls the same crash-safe core", /function publishMacroForBatch[^\n]*\n\s*return publishSubmission\(id\)/.test(src.publish) && /runPublish\(supabase, id, sendSubmissionResultBestEffort\)/.test(src.publish));
-check("items publish sequentially", /for \(const row of rows\)/.test(src.bulk) && !/Promise\.all/.test(src.bulk));
-check("one item failure does not abort the queue", /catch \{[\s\S]*setItem\(row\.id, "failed"/.test(src.bulk));
+check("bulk publishing claims through the existing transition", /preparePublishBatch\(supabase, items, startProcessing\)/.test(src.publish));
+check("bulk publishing uploads before committing the whole selection", /prepareMacroBatch\(active\)[\s\S]*commitMacroBatch\(active\)/.test(src.bulk));
+check("production is polled after the shared commit", /commitMacroBatch\(active\)[\s\S]*finishMacroBatch\(active\)/.test(src.bulk));
 check("the running lock always releases", /finally \{[\s\S]*onRunningChange\(false\)/.test(src.bulk));
 check("the admin can stop after the current item", /Stop after current/.test(src.bulk));
 

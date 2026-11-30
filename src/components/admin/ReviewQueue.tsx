@@ -373,6 +373,7 @@ export default function ReviewQueue({ rows, filter }: { rows: AdminRow[]; filter
   const router = useRouter();
   const [selected, setSelected] = useState<string[]>([]);
   const [batchRunning, setBatchRunning] = useState(false);
+  const [batchRows, setBatchRows] = useState<AdminRow[] | null>(null);
   const selectedRows = rows.filter((row) => selected.includes(row.id) && row.status === "pending");
 
   return (
@@ -406,8 +407,16 @@ export default function ReviewQueue({ rows, filter }: { rows: AdminRow[]; filter
         </div>
       )}
 
-      {selectedRows.length > 0 && (
-        <BulkPublishPanel rows={selectedRows} onRunningChange={setBatchRunning} onFinished={() => { setSelected([]); router.refresh(); }} />
+      {(batchRows || selectedRows.length > 0) && (
+        <BulkPublishPanel
+          rows={batchRows ?? selectedRows}
+          onRunningChange={(running) => {
+            if (running) setBatchRows(selectedRows);
+            setBatchRunning(running);
+          }}
+          onFinished={() => { setSelected([]); router.refresh(); }}
+          onDismiss={() => setBatchRows(null)}
+        />
       )}
 
       {rows.length === 0 ? (

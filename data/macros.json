@@ -378,5 +378,106 @@
         "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-153091369/EmilYTn-Sakupen-Op-zBot.gdr"
       }
     ]
+  },
+  {
+    "name": "Stereo Extremeness",
+    "creator": "vortrox",
+    "levelId": "85383554",
+    "video": "https://www.youtube.com/watch?v=4EEg4iXbay8",
+    "addedAt": "2026-12-01",
+    "macros": [
+      {
+        "author": "mqcrogd",
+        "recorder": "Eclipse",
+        "fps": 120,
+        "testedAt": "2026-12-01",
+        "downloadType": "GitHub",
+        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-85383554/mqcrogd-Stereo-Extremeness-Eclipse.gdr2"
+      }
+    ]
+  },
+  {
+    "name": "Nine Circles",
+    "creator": "Zobros",
+    "levelId": "4284013",
+    "addedAt": "2026-12-01",
+    "macros": [
+      {
+        "author": "straves",
+        "recorder": "Eclipse",
+        "fps": 240,
+        "testedAt": "2026-12-01",
+        "downloadType": "GitHub",
+        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-4284013/straves-Nine-Circles-Eclipse.gdr2"
+      }
+    ]
+  },
+  {
+    "name": "Death Moon",
+    "creator": "Caustic",
+    "levelId": "8660411",
+    "video": "https://www.youtube.com/watch?v=DKtuX1vmsgw",
+    "addedAt": "2026-12-01",
+    "macros": [
+      {
+        "author": "Delfonox Slovakia",
+        "recorder": "Eclipse",
+        "fps": 240,
+        "testedAt": "2026-12-01",
+        "downloadType": "GitHub",
+        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-8660411/Delfonox-Slovakia-Death-Moon-Eclipse.gdr2"
+      }
+    ]
+  },
+  {
+    "name": "Backbeat Revenge",
+    "creator": "Darwin",
+    "levelId": "124136398",
+    "video": "https://www.youtube.com/watch?v=5oVxs2Smd8Q",
+    "addedAt": "2026-12-01",
+    "macros": [
+      {
+        "author": "Delfonox Slovakia",
+        "recorder": "Eclipse",
+        "fps": 240,
+        "testedAt": "2026-12-01",
+        "downloadType": "GitHub",
+        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-124136398/Delfonox-Slovakia-Backbeat-Revenge-Eclipse.gdr2"
+      }
+    ]
+  },
+  {
+    "name": "Downfall",
+    "creator": "Y0rk",
+    "levelId": "99323755",
+    "video": "https://www.youtube.com/watch?v=BcopiXm2URA",
+    "addedAt": "2026-12-01",
+    "macros": [
+      {
+        "author": "Delfonox Slovakia",
+        "recorder": "Eclipse",
+        "fps": 240,
+        "testedAt": "2026-12-01",
+        "downloadType": "GitHub",
+        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-99323755/Delfonox-Slovakia-Downfall-Eclipse.gdr2"
+      }
+    ]
+  },
+  {
+    "name": "Tartarus",
+    "creator": "ItzDolphy",
+    "levelId": "59075347",
+    "video": "https://www.youtube.com/watch?v=SUlg6hB_ni8",
+    "addedAt": "2026-12-01",
+    "macros": [
+      {
+        "author": "QuandumGD",
+        "recorder": "Silicate",
+        "fps": 240,
+        "testedAt": "2026-12-01",
+        "downloadType": "GitHub",
+        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-59075347/QuandumGD-Tartarus-Silicate.slc"
+      }
+    ]
   }
 ]

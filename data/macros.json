@@ -362,5 +362,21 @@
         "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-23262780/ProtogenVoxi-Sakupen-Hell-Mega-Hack.gdr2"
       }
     ]
+  },
+  {
+    "name": "Sakupen Op",
+    "creator": "EmilYTn",
+    "levelId": "153091369",
+    "addedAt": "2026-12-01",
+    "macros": [
+      {
+        "author": "EmilYTn",
+        "recorder": "zBot",
+        "fps": 60,
+        "testedAt": "2026-12-01",
+        "downloadType": "GitHub",
+        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-153091369/EmilYTn-Sakupen-Op-zBot.gdr"
+      }
+    ]
   }
 ]

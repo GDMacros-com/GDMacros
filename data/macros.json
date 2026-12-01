@@ -345,5 +345,22 @@
         "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-58002670/Delfonox-Slovakia-Sakupen-Egg-Eclipse.gdr2"
       }
     ]
+  },
+  {
+    "name": "Sakupen Hell",
+    "creator": "TrusTa",
+    "levelId": "23262780",
+    "video": "https://www.youtube.com/watch?v=miOMwNG3HKs",
+    "addedAt": "2026-12-01",
+    "macros": [
+      {
+        "author": "ProtogenVoxi",
+        "recorder": "Mega Hack",
+        "fps": 240,
+        "testedAt": "2026-12-01",
+        "downloadType": "GitHub",
+        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-23262780/ProtogenVoxi-Sakupen-Hell-Mega-Hack.gdr2"
+      }
+    ]
   }
 ]

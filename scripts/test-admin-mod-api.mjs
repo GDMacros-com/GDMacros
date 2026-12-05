@@ -19,6 +19,9 @@ let valid = true;
 let status = "pending";
 let owner = account;
 let sentHistory = false;
+const rpcCalls = [];
+const cleaned = [];
+const notified = [];
 
 function compile(path, deps) {
   const code = ts.transpileModule(readFileSync(path, "utf8"), {
@@ -70,7 +73,18 @@ const db = {
       },
     }) };
   },
-  rpc: async () => ({ data: null, error: null }),
+  rpc: async (method, args) => {
+    rpcCalls.push({ method, args });
+    if (method === "start_processing") {
+      assert.equal(status, "pending");
+      status = "processing";
+    }
+    if (method === "reject_submission") {
+      status = "gone";
+      return { data: { storagePath: "sample/replay", notificationId: "sample-notification" }, error: null };
+    }
+    return { data: null, error: null };
+  },
 };
 
 const sessions = compile("src/lib/modSession.ts", {
@@ -80,16 +94,18 @@ const sessions = compile("src/lib/modSession.ts", {
 });
 const route = compile("src/app/api/admin-mod/v1/route.ts", {
   "next/cache": { revalidatePath() {} },
-  "@/lib/actions/submissionResultEmail": {},
+  "@/lib/actions/submissionResultEmail": { sendSubmissionResultBestEffort: async (id) => notified.push(id) },
   "@/lib/modSession": sessions,
   "@/lib/publish/publisher": {
     runPublish: async () => ({ ok: true, finished: true, stage: "published" }),
+    parseFinishEnvelope: (data) => data,
     preparePublishBatch: async (_db, ids, claim) => Promise.all(ids.map(async (id) => ({ ...await claim(id), stage: "uploading" }))),
     commitPublishBatch: async (_db, ids) => ids.map(() => ({ ok: true, state: "catalog_committed" })),
     finishPublishBatch: async (_db, ids) => ids.map(() => ({ ok: true, finished: true })),
   },
   "@/lib/submissions": { LIMITS: { rejectionReason: 500 }, MAX_FILE_BYTES: 2 * 1024 * 1024, MIN_REJECTION_REASON: 3 },
   "@/lib/supabase/storage-admin": {
+    deleteSubmissionObjectByPath: async (path) => { cleaned.push(path); return { ok: true }; },
     async downloadSubmissionObject(userId, submissionId) {
       assert.equal(userId, account);
       assert.equal(submissionId, id);
@@ -209,3 +225,37 @@ valid = true;
 assert.equal((await call("pair", { code: copiedCode, verifier })).status, 200);
 assert.match(html, /readonly>[a-zA-Z0-9_-]+<\/textarea>/);
 console.log("ok - browser approval denies ordinary accounts and cross-site requests");
+
+const authorized = await (await call("pair", { code: copiedCode, verifier })).json();
+status = "pending";
+owner = account;
+assert.equal((await call("reject", { id, reason: "x" }, authorized.token)).status, 400);
+assert.equal((await call("reject", { id, reason: "Sample playback desynced" }, authorized.token)).status, 200);
+assert.equal(rpcCalls.at(-1).method, "reject_submission");
+assert.equal(rpcCalls.at(-1).args.p_reason, "Sample playback desynced");
+assert.deepEqual(cleaned, ["sample/replay"]);
+assert.deepEqual(notified, ["sample-notification"]);
+
+status = "pending";
+const preparing = await call("prepare", { ids: [id] }, authorized.token);
+assert.equal(preparing.status, 200);
+assert.deepEqual((await preparing.json()).results, [{ id, ok: true, stage: "uploading" }]);
+assert.equal(status, "processing");
+const claims = rpcCalls.length;
+assert.equal((await call("prepare", { ids: [id] }, authorized.token)).status, 200);
+assert.equal(rpcCalls.length, claims);
+const committed = await call("commit", { ids: [id] }, authorized.token);
+assert.equal(committed.status, 200);
+assert.equal((await committed.json()).results[0].state, "catalog_committed");
+const finished = await call("finish", { ids: [id] }, authorized.token);
+assert.equal(finished.status, 200);
+assert.equal((await finished.json()).results[0].finished, true);
+status = "gone";
+sentHistory = true;
+assert.equal((await (await call("finish", { ids: [id] }, authorized.token)).json()).results[0].finished, true);
+status = "processing";
+sentHistory = false;
+owner = id;
+assert.deepEqual((await (await call("commit", { ids: [id] }, authorized.token)).json()).blocked, [id]);
+assert.equal((await call("prepare", { ids: [id, id] }, authorized.token)).status, 400);
+console.log("ok - sample rejection and grouped publishing, including duplicate requests and conflicting reviewers");

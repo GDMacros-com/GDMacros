@@ -51,8 +51,63 @@ async function readCommand(request: Request): Promise<Record<string, unknown> | 
 }
 
 async function advanceBatch(input: Record<string, unknown>, staff: NonNullable<Awaited<ReturnType<typeof authorizeMod>>>) {
-  const db = staff.db;
+  const ids = input.ids;
+  const phase = input.action;
+  const max = phase === "prepare" ? 5 : 100;
+  if (!Array.isArray(ids) || !ids.length || ids.length > max || new Set(ids).size !== ids.length ||
+      ids.some((id) => typeof id !== "string" || !UUID.test(id))) {
+    return fail("Invalid publishing selection.");
+  }
 
+  const client = staff.db;
+  const trial = staff.role === "trial_mod";
+  const query = trial ? trialModSubmissions() : client.from("submissions");
+  const publisher = trial ? trialModStaffClient(staff.id) : client;
+  if (!query || !publisher) return fail("Publishing is unavailable.", 503);
+
+  const { data: rows, error } = await query.select("id,game_version,recorder,status,processing_by").in("id", ids);
+  if (error) return fail("Could not read publishing status.", 503);
+  const known = new Map(rows.map((row) => [row.id as string, row]));
+  const missing = ids.filter((id) => !known.has(id));
+  // A retry can arrive after the previous request committed its final result.
+  const published = missing.length ? await wasPublished(missing) : new Set<string>();
+  const eligible: string[] = [];
+  const blocked: string[] = [];
+  for (const id of ids) {
+    if (published.has(id)) continue;
+    const row = known.get(id);
+    const yours = row?.status === "processing" && row.processing_by === staff.id;
+    const claimable = phase === "prepare" && row?.status === "pending";
+    if (row && row.game_version === CURRENT_GAME_VERSION && recorders.has(row.recorder) && (yours || claimable)) {
+      eligible.push(id);
+    } else {
+      blocked.push(id);
+    }
+  }
+  if (blocked.length) {
+    return json({ error: "Some submissions are unavailable or another reviewer is publishing them.", blocked }, 409);
+  }
+
+  const results = new Map<string, PublishProgress>();
+  if (eligible.length) {
+    let progress: PublishProgress[];
+    if (phase === "prepare") {
+      progress = await preparePublishBatch(publisher, eligible, async (id) => {
+        if (known.get(id)?.status === "processing") return { ok: true };
+        const claimed = await client.rpc("start_processing", { p_id: id });
+        return claimed.error ? { ok: false, error: submissionErrorMessage(claimed.error) } : { ok: true };
+      });
+    } else if (phase === "commit") {
+      progress = await commitPublishBatch(publisher, eligible);
+    } else {
+      progress = await finishPublishBatch(publisher, eligible, sendSubmissionResultBestEffort);
+    }
+    if (trial) scheduleTrialModLogDelivery(staff.id);
+    if (progress.length !== eligible.length) return fail("Publishing returned incomplete progress.", 503);
+    if (progress.some((result) => result.finished)) refreshReviewPages();
+    eligible.forEach((id, index) => results.set(id, progress[index]));
+  }
+  return json({ results: ids.map((id) => ({ id, ...(results.get(id) ?? finished) })) });
 }
 
 async function handle(request: Request) {

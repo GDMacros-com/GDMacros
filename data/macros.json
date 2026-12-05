@@ -610,5 +610,90 @@
         "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-116730903/SomebodyoneGD-Time-Extreme-Mega-Hack.gdr2"
       }
     ]
+  },
+  {
+    "name": "Illusion of Hell",
+    "creator": "Exen",
+    "levelId": "38230726",
+    "video": "https://www.youtube.com/watch?v=AgnUBlLQkKw",
+    "addedAt": "2026-12-05",
+    "macros": [
+      {
+        "author": "ChesszDC",
+        "recorder": "Mega Hack",
+        "fps": 240,
+        "testedAt": "2026-12-05",
+        "downloadType": "GitHub",
+        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-38230726/ChesszDC-Illusion-of-Hell-Mega-Hack.gdr2"
+      }
+    ]
+  },
+  {
+    "name": "Tremor",
+    "creator": "Awesomerobot20",
+    "levelId": "144810116",
+    "video": "https://www.youtube.com/watch?v=KAacXHQ8qzg",
+    "addedAt": "2026-12-05",
+    "macros": [
+      {
+        "author": "ChesszDC",
+        "recorder": "Mega Hack",
+        "fps": 240,
+        "testedAt": "2026-12-05",
+        "downloadType": "GitHub",
+        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-144810116/ChesszDC-Tremor-Mega-Hack.gdr2"
+      }
+    ]
+  },
+  {
+    "name": "VSC",
+    "creator": "BoBoBoBoBoBoBo",
+    "levelId": "60805571",
+    "video": "https://www.youtube.com/watch?v=zfMUST9OHtk",
+    "addedAt": "2026-12-05",
+    "macros": [
+      {
+        "author": "ChesszDC",
+        "recorder": "Mega Hack",
+        "fps": 240,
+        "testedAt": "2026-12-05",
+        "downloadType": "GitHub",
+        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-60805571/ChesszDC-VSC-Mega-Hack.gdr2"
+      }
+    ]
+  },
+  {
+    "name": "MikuMikuMikuMiku",
+    "creator": "OddMod",
+    "levelId": "82824219",
+    "video": "https://www.youtube.com/watch?v=VQOJ_SZ0Nto",
+    "addedAt": "2026-12-05",
+    "macros": [
+      {
+        "author": "ChesszDC",
+        "recorder": "Mega Hack",
+        "fps": 240,
+        "testedAt": "2026-12-05",
+        "downloadType": "GitHub",
+        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-82824219/ChesszDC-MikuMikuMikuMiku-Mega-Hack.gdr2"
+      }
+    ]
+  },
+  {
+    "name": "ORB CLICKER",
+    "creator": "ItsMeGeoGD",
+    "levelId": "112517666",
+    "video": "https://www.youtube.com/watch?v=biE5P4dJ58c",
+    "addedAt": "2026-12-05",
+    "macros": [
+      {
+        "author": "Delfonox Slovakia",
+        "recorder": "Eclipse",
+        "fps": 240,
+        "testedAt": "2026-12-05",
+        "downloadType": "GitHub",
+        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-112517666/Delfonox-Slovakia-ORB-CLICKER-Eclipse.gdr2"
+      }
+    ]
   }
 ]

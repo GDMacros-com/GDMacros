@@ -169,6 +169,7 @@ const browser = compile("src/app/admin/mod-pair/route.ts", {
   "next/server": { NextResponse: { redirect: (url) => Response.redirect(url, 307) } },
   "@/lib/admin": { getCurrentStaff: async () => browserStaff },
   "@/lib/modSession": sessions,
+  "@/lib/site": { site: { url: "https://example.invalid" } },
   "@/lib/supabase/server": {
     createClient: async () => ({
       auth: {
@@ -179,13 +180,13 @@ const browser = compile("src/app/admin/mod-pair/route.ts", {
   },
 });
 const pairUrl = new URL("https://example.invalid/admin/mod-pair?device=" + challenge);
-function browserApproval(origin) {
+function browserApproval(origin, nextUrl = pairUrl, fetchSite = "same-origin") {
   const request = new Request(pairUrl, {
     method: "POST",
-    headers: { Origin: origin },
+    headers: { Origin: origin, "Sec-Fetch-Site": fetchSite },
     body: new URLSearchParams({ device: challenge }),
   });
-  return Object.assign(request, { nextUrl: pairUrl });
+  return Object.assign(request, { nextUrl });
 }
 assert.equal((await browser.GET({ nextUrl: pairUrl })).status, 403);
 assert.equal((await browser.POST(browserApproval(pairUrl.origin))).status, 403);
@@ -193,10 +194,18 @@ browserStaff = { id: account, role: "trial_mod" };
 assert.equal((await browser.POST(browserApproval("https://other.invalid"))).status, 403);
 const review = await browser.GET({ nextUrl: pairUrl });
 assert.match(await review.text(), /Approve this mod/);
-const approval = await browser.POST(browserApproval(pairUrl.origin));
+assert.equal(review.headers.get("referrer-policy"), "same-origin");
+assert.equal((await browser.POST(browserApproval("null"))).status, 403);
+assert.equal((await browser.POST(browserApproval(pairUrl.origin, pairUrl, "cross-site"))).status, 403);
+const proxyUrl = new URL("http://internal-proxy:3000/admin/mod-pair");
+const approval = await browser.POST(browserApproval(pairUrl.origin, proxyUrl));
+assert.equal(approval.status, 200);
 const html = await approval.text();
 assert.equal(approval.headers.get("cache-control"), "no-store");
 assert.match(approval.headers.get("content-security-policy"), /frame-ancestors 'none'/);
 assert.ok(!html.includes(access));
+const copiedCode = html.match(/readonly>([a-zA-Z0-9_-]+)<\/textarea>/)[1];
+valid = true;
+assert.equal((await call("pair", { code: copiedCode, verifier })).status, 200);
 assert.match(html, /readonly>[a-zA-Z0-9_-]+<\/textarea>/);
 console.log("ok - browser approval denies ordinary accounts and cross-site requests");

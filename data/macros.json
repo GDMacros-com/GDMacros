@@ -328,6 +328,14 @@
         "testedAt": "2026-11-30",
         "downloadType": "GitHub",
         "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-60619762/Delfonox-Slovakia-Denouement-Eclipse.gdr2"
+      },
+      {
+        "author": "C0mmandAr",
+        "recorder": "Eclipse",
+        "fps": 75,
+        "testedAt": "2026-12-05",
+        "downloadType": "GitHub",
+        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-60619762/C0mmandAr-Denouement-Eclipse.gdr2"
       }
     ]
   },
@@ -481,6 +489,125 @@
         "testedAt": "2026-12-01",
         "downloadType": "GitHub",
         "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-59075347/QuandumGD-Tartarus-Silicate.slc"
+      }
+    ]
+  },
+  {
+    "name": "8o",
+    "creator": "Zobros",
+    "levelId": "9145341",
+    "video": "https://www.youtube.com/watch?v=UctAJzDWozs",
+    "addedAt": "2026-12-05",
+    "macros": [
+      {
+        "author": "Pozel883",
+        "recorder": "Mega Hack",
+        "fps": 240,
+        "testedAt": "2026-12-05",
+        "downloadType": "GitHub",
+        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-9145341/Pozel883-8o-Mega-Hack.gdr2"
+      }
+    ]
+  },
+  {
+    "name": "Sawdust",
+    "creator": "ivyteal",
+    "levelId": "153036840",
+    "video": "https://www.youtube.com/watch?v=kPOmP-BQqOc",
+    "addedAt": "2026-12-05",
+    "macros": [
+      {
+        "author": "Delfonox Slovakia",
+        "recorder": "Eclipse",
+        "fps": 240,
+        "testedAt": "2026-12-05",
+        "downloadType": "GitHub",
+        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-153036840/Delfonox-Slovakia-Sawdust-Eclipse.gdr2"
+      }
+    ]
+  },
+  {
+    "name": "bims level",
+    "creator": "Bimms",
+    "levelId": "91146993",
+    "video": "https://www.youtube.com/watch?v=JgwFyazpXo0",
+    "addedAt": "2026-12-05",
+    "macros": [
+      {
+        "author": "Delfonox Slovakia",
+        "recorder": "Eclipse",
+        "fps": 60,
+        "testedAt": "2026-12-05",
+        "downloadType": "GitHub",
+        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-91146993/Delfonox-Slovakia-bims-level-Eclipse.gdr2"
+      }
+    ]
+  },
+  {
+    "name": "blunder",
+    "creator": "Lywke",
+    "levelId": "89384184",
+    "video": "https://www.youtube.com/watch?v=MwYR_AgHqBo",
+    "addedAt": "2026-12-05",
+    "macros": [
+      {
+        "author": "ChesszDC",
+        "recorder": "Mega Hack",
+        "fps": 240,
+        "testedAt": "2026-12-05",
+        "downloadType": "GitHub",
+        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-89384184/ChesszDC-blunder-Mega-Hack.gdr2"
+      }
+    ]
+  },
+  {
+    "name": "iSpyWithMyLittleEye",
+    "creator": "Voxicat",
+    "levelId": "89886591",
+    "video": "https://www.youtube.com/watch?v=a_fvXvZdxIs",
+    "addedAt": "2026-12-05",
+    "macros": [
+      {
+        "author": "ProtogenVoxi",
+        "recorder": "Mega Hack",
+        "fps": 240,
+        "testedAt": "2026-12-05",
+        "downloadType": "GitHub",
+        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-89886591/ProtogenVoxi-iSpyWithMyLittleEye-Mega-Hack.gdr2"
+      }
+    ]
+  },
+  {
+    "name": "ace",
+    "creator": "TheBigCheese69",
+    "levelId": "138215607",
+    "video": "https://www.youtube.com/watch?v=-gKNUjf0U2s",
+    "addedAt": "2026-12-05",
+    "macros": [
+      {
+        "author": "YT_NolexGD",
+        "recorder": "Eclipse",
+        "fps": 240,
+        "testedAt": "2026-12-05",
+        "downloadType": "GitHub",
+        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-138215607/YT-NolexGD-ace-Eclipse.gdr2"
+      }
+    ]
+  },
+  {
+    "name": "Time Extreme",
+    "creator": "vortrox",
+    "levelId": "116730903",
+    "video": "https://www.youtube.com/watch?v=TlUoifcQwCQ",
+    "addedAt": "2026-12-05",
+    "macros": [
+      {
+        "author": "SomebodyoneGD",
+        "recorder": "Mega Hack",
+        "fps": 240,
+        "testedAt": "2026-12-05",
+        "downloadType": "GitHub",
+        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-116730903/SomebodyoneGD-Time-Extreme-Mega-Hack.gdr2"
       }
     ]
   }

@@ -27,7 +27,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const base = site.url.replace(/\/$/, "");
   const lastModified = catalogModified();
 
-  const staticPages = ["", "/legacy", "/install", "/faq", "/guidelines", "/about", "/privacy", "/terms", "/docs/api"].map((page) => ({
+  const staticPages = ["", "/download-mod", "/legacy", "/install", "/faq", "/guidelines", "/about", "/privacy", "/terms", "/docs/api"].map((page) => ({
     url: `${base}${page}`,
     lastModified,
     changeFrequency: "weekly" as const,

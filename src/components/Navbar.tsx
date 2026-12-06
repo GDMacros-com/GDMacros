@@ -260,6 +260,14 @@ export default function Navbar() {
           <span className="hidden text-[15px] font-extrabold tracking-[0.06em] text-text uppercase sm:inline">{site.name}</span>
         </Link>
 
+        <Link
+          href="/download-mod"
+          onClick={() => setMobileOpen(false)}
+          className="hidden shrink-0 rounded-lg px-2.5 py-2 text-[13.5px] font-bold text-accent-soft transition-colors hover:bg-surface-2 sm:block"
+        >
+          Download Mod
+        </Link>
+
         <nav className="hidden items-center gap-0.5 lg:flex">
           <Link
             href="/"
@@ -335,6 +343,13 @@ export default function Navbar() {
             </Link>
             <AdminLink mobile />
           </div>
+          <Link
+            href="/download-mod"
+            onClick={() => setMobileOpen(false)}
+            className="block rounded-lg px-3 py-2 text-[13.5px] font-bold text-accent-soft hover:bg-surface-2 sm:hidden"
+          >
+            Download Mod
+          </Link>
           <MenuLink item={{ label: "All macros", href: "/" }} onNavigate={() => setMobileOpen(false)} />
           <MenuLink item={{ label: "2.2081", href: "/legacy" }} onNavigate={() => setMobileOpen(false)} />
           {MORE_ITEMS.map((item) => (

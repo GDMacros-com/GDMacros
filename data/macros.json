@@ -712,5 +712,22 @@
         "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-7054561/Delfonox-Slovakia-Poltergeist-Eclipse.gdr2"
       }
     ]
+  },
+  {
+    "name": "BAD PIGGIES",
+    "creator": "ItsMeAtomic",
+    "levelId": "150836955",
+    "video": "https://www.youtube.com/watch?v=tL6HdPuOEhU",
+    "addedAt": "2026-12-06",
+    "macros": [
+      {
+        "author": "Delfonox Slovakia",
+        "recorder": "Eclipse",
+        "fps": 60,
+        "testedAt": "2026-12-06",
+        "downloadType": "GitHub",
+        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-150836955/Delfonox-Slovakia-BAD-PIGGIES-Eclipse.gdr2"
+      }
+    ]
   }
 ]

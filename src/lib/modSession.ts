@@ -9,6 +9,7 @@ export const modSessionConfigured = isSupabaseConfigured && Boolean(process.env.
 const options = { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false };
 
 type Grant = { access: string; until: number; challenge?: string };
+type Purpose = "pair" | "session" | "public-upload";
 
 function key(purpose: string) {
   return createHmac("sha256", process.env.SUPABASE_SECRET_KEY ?? "")
@@ -16,14 +17,14 @@ function key(purpose: string) {
     .digest();
 }
 
-function seal(grant: Grant, purpose: "pair" | "session") {
+function seal(grant: Grant, purpose: Purpose) {
   const nonce = randomBytes(12);
   const cipher = createCipheriv("aes-256-gcm", key(purpose), nonce);
   const bytes = Buffer.concat([cipher.update(JSON.stringify(grant), "utf8"), cipher.final()]);
   return Buffer.concat([nonce, cipher.getAuthTag(), bytes]).toString("base64url");
 }
 
-function open(value: string, purpose: "pair" | "session"): Grant | null {
+function open(value: string, purpose: Purpose): Grant | null {
   if (!modSessionConfigured || !/^[a-zA-Z0-9_-]{40,6000}$/.test(value)) return null;
   try {
     const bytes = Buffer.from(value, "base64url");
@@ -38,6 +39,24 @@ function open(value: string, purpose: "pair" | "session"): Grant | null {
 
 export function createPairCode(access: string, expiresAt: number, challenge: string) {
   return seal({ access, challenge, until: Math.min(expiresAt * 1000, Date.now() + 5 * 60_000) }, "pair");
+}
+
+export function createPublicUploadCode(access: string, expiresAt: number, challenge: string) {
+  return seal({ access, challenge, until: Math.min(expiresAt * 1000, Date.now() + 5 * 60_000) }, "public-upload");
+}
+
+export async function authorizePublicUpload(request: Request) {
+  const value = request.headers.get("authorization") ?? "";
+  const verifier = request.headers.get("x-gdmacros-verifier") ?? "";
+  if (!value.startsWith("Bearer ") || !DEVICE_HASH.test(verifier)) return null;
+  const grant = open(value.slice(7), "public-upload");
+  if (!grant || grant.challenge !== createHash("sha256").update(verifier).digest("hex")) return null;
+  const db = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+    auth: options,
+    global: { headers: { Authorization: "Bearer " + grant.access } },
+  });
+  const { data: { user }, error } = await db.auth.getUser(grant.access);
+  return !error && user ? { db, user } : null;
 }
 
 export async function exchangePairCode(code: string, verifier: string) {

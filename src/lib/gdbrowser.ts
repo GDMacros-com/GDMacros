@@ -13,6 +13,7 @@ export interface GdLevel {
   levelId: string;
   name: string;
   creator: string;
+  description?: string;
   difficulty: string;
   downloads: number | null;
   likes: number | null;
@@ -87,8 +88,13 @@ function parse(body: string): GdLevel[] {
     else if (r["17"] === "1") difficulty = ({ "3": "Easy Demon", "4": "Medium Demon", "0": "Hard Demon", "5": "Insane Demon", "6": "Extreme Demon" } as Record<string, string>)[r["43"]] ?? "Hard Demon";
     else if (Number(r["8"]) > 0) difficulty = ["N/A", "Easy", "Normal", "Hard", "Harder", "Insane"][Math.round(Number(r["9"]) / Number(r["8"]))] ?? "N/A";
     const platformer = r["15"] === "5";
+    const encodedDescription = r["3"];
+    const description = encodedDescription && /^[A-Za-z0-9+/_=-]{1,2048}$/.test(encodedDescription)
+      ? Buffer.from(encodedDescription, "base64").toString("utf8").slice(0, 1000)
+      : "";
     return {
       levelId: r["1"], name: r["2"].trim(), creator: creators.get(r["6"]) || "Unknown",
+      ...(description ? { description } : {}),
       difficulty, downloads: number(r["10"]), likes: number(r["14"]),
       length: ["Tiny", "Short", "Medium", "Long", "XL", "Platformer"][Number(r["15"])] ?? "",
       stars: number(r["18"]), platformer,

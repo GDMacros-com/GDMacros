@@ -2,6 +2,7 @@
 // Database permissions and real RPC behavior are covered by test-mod.mjs.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { createHash } from 'node:crypto';
 import vm from 'node:vm';
 import { createRequire } from 'node:module';
 import ts from 'typescript';
@@ -229,4 +230,111 @@ await check('Discord drops old view events, pings ChesszDC for moderation result
     assert.match(message.embeds[0].description, /test_trial.*\n.*Test.*\n.*submission-id.*\nReason/);
   }
 });
+await check('public upload approvals are short-lived, device-bound and separate from staff access', async () => {
+  const authorize = [];
+  const sessions = load('src/lib/modSession.ts', {
+    '@supabase/supabase-js': { createClient: (_url, key, options) => {
+      assert.equal(key, 'publishable');
+      assert.equal(options.global.headers.Authorization, 'Bearer signed-user-access');
+      return { auth: { getUser: async access => {
+        authorize.push(access);
+        return { data: { user: { id: 'public-user' } }, error: null };
+      } } };
+    } },
+    '@/lib/supabase/config': {
+      isSupabaseConfigured: true, SUPABASE_URL: 'https://db.example.test', SUPABASE_PUBLISHABLE_KEY: 'publishable',
+    },
+  }, { Buffer, process: { env: { SUPABASE_SECRET_KEY: 'test-secret' } } });
+  const verifier = 'a'.repeat(64);
+  const challenge = createHash('sha256').update(verifier).digest('hex');
+  const expiresAt = Math.floor(Date.now() / 1000) + 3600;
+  const code = sessions.createPublicUploadCode('signed-user-access', expiresAt, challenge);
+  const request = (value, proof = verifier) => new Request('https://example.test/api/submissions', {
+    headers: { authorization: 'Bearer ' + value, 'x-gdmacros-verifier': proof },
+  });
+  assert.equal((await sessions.authorizePublicUpload(request(code))).user.id, 'public-user');
+  assert.equal(await sessions.authorizePublicUpload(request(code, 'b'.repeat(64))), null);
+  assert.equal(await sessions.authorizePublicUpload(request('x' + code.slice(1))), null);
+  const expired = sessions.createPublicUploadCode('signed-user-access', expiresAt - 7200, challenge);
+  assert.equal(await sessions.authorizePublicUpload(request(expired)), null);
+  const staffCode = sessions.createPairCode('signed-user-access', expiresAt, challenge);
+  assert.equal(await sessions.authorizePublicUpload(request(staffCode)), null);
+  assert.equal(await sessions.authorizeMod(request(code)), null);
+  assert.equal(await sessions.exchangePairCode(code, verifier), null);
+  assert.deepEqual(authorize, ['signed-user-access']);
+});
+
+await check('mod uploads use authoritative level and replay data and clean storage after a failed queue write', async () => {
+  const effects = [];
+  let embeddedLevel = 123;
+  let queueFails = false;
+  const db = {
+    from: table => {
+      assert.equal(table, 'profiles');
+      return { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { id } }) }) }) };
+    },
+    rpc: async (method, args) => {
+      effects.push(method);
+      assert.equal(args.p_level_id, '123');
+      assert.equal(args.p_level_name, 'Verified level');
+      assert.equal(args.p_level_creator, 'Verified creator');
+      assert.equal(args.p_fps, 240);
+      assert.equal(args.p_macro_author, 'Player credit');
+      return { error: queueFails ? { message: 'Test failure' } : null };
+    },
+  };
+  const submit = load('src/app/api/submissions/route.ts', {
+    'next/server': { NextResponse: Response },
+    '@/lib/modSession': { authorizePublicUpload: async request =>
+      request.headers.get('authorization') === 'Bearer approved' ? { db, user: { id } } : null },
+    '@/lib/supabase/server': { createClient: fail('cookie-based fallback'), getUser: fail('cookie-based fallback') },
+    '@/lib/supabase/storage-admin': {
+      isStorageAdminConfigured: true,
+      putSubmissionObject: async () => { effects.push('save'); return { ok: true }; },
+      deleteSubmissionObject: async () => { effects.push('remove'); return { ok: true }; },
+    },
+    '@/lib/types': { CURRENT_GAME_VERSION: '2.2091' },
+    '@/lib/replay': { checkReplay: () => ({ ok: true }) },
+    '@/lib/gdr2': { readGdr2Metadata: () => ({ levelId: embeddedLevel, framerate: 240 }) },
+    '@/lib/rateLimit': { rateLimit: () => ({ ok: true }) },
+    '@/lib/gdbrowser': { lookupLevel: async levelId => {
+      effects.push('lookup');
+      assert.equal(levelId, '123');
+      return { ok: true, data: { levelId, name: 'Verified level', creator: 'Verified creator' } };
+    } },
+    '@/lib/submissions': {
+      MAX_FILE_BYTES: 2097152, isClean: errors => Object.keys(errors).length === 0,
+      validateFile: file => file ? null : 'Choose a replay.',
+      validateSubmission: fields => fields.fps === '240' ? {} : { fps: 'Enter the recording FPS.' },
+      normaliseSubmission: fields => ({ ...fields, fps: Number(fields.fps) }),
+      submissionErrorMessage: () => 'Could not queue replay.',
+    },
+  }, { File, Uint8Array, crypto, console: { error() {} } });
+  const upload = (authorization = 'Bearer approved', levelId = '123') => {
+    const form = new FormData();
+    for (const [field, value] of Object.entries({
+      levelId, gameVersion: '2.2091', recorder: 'Eclipse', macroAuthor: 'Player credit',
+      levelName: 'Untrusted name', levelCreator: 'Untrusted creator',
+    })) form.set(field, value);
+    form.set('file', new File(['test fixture'], 'replay.gdr2'));
+    return submit.POST(new Request('https://example.test/api/submissions', {
+      method: 'POST', headers: { authorization }, body: form,
+    }));
+  };
+  assert.equal((await upload('Bearer expired')).status, 401);
+  assert.equal((await upload('Bearer approved', 'bad123')).status, 400);
+  assert.deepEqual(effects.splice(0), []);
+  embeddedLevel = 456;
+  const mismatch = await upload();
+  assert.equal(mismatch.status, 400);
+  assert.match((await mismatch.json()).fields.levelId, /456/);
+  assert.deepEqual(effects.splice(0), ['lookup']);
+  embeddedLevel = 123;
+  assert.equal((await upload()).status, 201);
+  assert.deepEqual(effects.splice(0), ['lookup', 'save', 'create_submission']);
+  queueFails = true;
+  assert.equal((await upload()).status, 400);
+  assert.deepEqual(effects, ['lookup', 'save', 'create_submission', 'remove']);
+});
+
 console.log(`${checks} application permission scenarios passed`);

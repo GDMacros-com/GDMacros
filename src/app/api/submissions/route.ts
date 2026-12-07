@@ -6,7 +6,11 @@ import {
   putSubmissionObject,
 } from "@/lib/supabase/storage-admin";
 import { CURRENT_GAME_VERSION } from "@/lib/types";
-import { checkReplay } from "@/lib/replay";
+import { checkReplay, readSilicateHeader } from "@/lib/replay";
+import { readGdrMetadata } from "@/lib/gdr";
+import { readGdr2Metadata } from "@/lib/gdr2";
+import { authorizePublicUpload } from "@/lib/modSession";
+import { rateLimit } from "@/lib/rateLimit";
 import { lookupLevel } from "@/lib/gdbrowser";
 import { canonicalUrl, verifyVideo, videoIdFromUrl } from "@/lib/youtube";
 import {
@@ -58,11 +62,17 @@ function bad(status: number, error: string, fields?: FieldErrors) {
 }
 
 export async function POST(request: NextRequest) {
-  const supabase = await createClient();
+  const fromMod = request.headers.has("authorization");
+  const mod = fromMod ? await authorizePublicUpload(request) : null;
+  if (fromMod && !mod) return bad(401, "Approval expired or could not be verified. Connect your account again.");
+  const supabase = mod?.db ?? await createClient();
   if (!supabase) return bad(503, "Submissions are unavailable right now.");
 
-  const user = await getUser();
+  const user = mod?.user ?? await getUser();
   if (!user) return bad(401, "Sign in to submit a macro.");
+  if (fromMod && !rateLimit(`mod-submit:${user.id}`, 10, 60_000).ok) {
+    return bad(429, "Too many uploads. Wait a minute before trying again.");
+  }
 
   // A submission is shown publicly under a username, so one is required. The
   // absence of the row is the signal, exactly as on /account.
@@ -101,14 +111,19 @@ export async function POST(request: NextRequest) {
     notes: String(form.get("notes") ?? ""),
   };
 
-  const errors = validateSubmission(fields);
-
   const file = form.get("file");
   const asFile = file instanceof File ? file : null;
   const fileError = validateFile(asFile, fields.recorder);
-  if (fileError) errors.file = fileError;
-
-  if (!isClean(errors)) return bad(400, "Some fields need fixing.", errors);
+  if (!fromMod) {
+    const errors = validateSubmission(fields);
+    if (fileError) errors.file = fileError;
+    if (!isClean(errors)) return bad(400, "Some fields need fixing.", errors);
+  } else {
+    if (fileError) return bad(400, "Some fields need fixing.", { file: fileError });
+    if (!/^[1-9][0-9]{0,11}$/.test(fields.levelId.trim())) {
+      return bad(400, "Some fields need fixing.", { levelId: "Enter a valid online level ID." });
+    }
+  }
   if (!asFile) return bad(400, "Choose the macro file.");
 
   // Read the bytes only after the cheap checks have passed.
@@ -151,6 +166,22 @@ export async function POST(request: NextRequest) {
    * canonical watch URL is ever stored, built from the id rather than from the
    * string the browser sent.
    */
+  if (fromMod) {
+    fields.levelName = level.data.name;
+    fields.levelCreator = level.data.creator;
+    const metadata = fields.recorder === "Silicate" ? null :
+      fields.recorder === "zBot" ? readGdrMetadata(bytes) : readGdr2Metadata(bytes);
+    if (metadata?.levelId && String(metadata.levelId) !== level.data.levelId) {
+      return bad(400, "The replay belongs to a different level.", {
+        levelId: `The replay lists level ${metadata.levelId}. Check the level ID or choose another replay.`,
+      });
+    }
+    const rate = fields.recorder === "Silicate" ? readSilicateHeader(bytes)?.tps : metadata?.framerate;
+    if (rate && !fields.fps.trim()) fields.fps = String(rate);
+    const errors = validateSubmission(fields);
+    if (!isClean(errors)) return bad(400, "Some fields need fixing.", errors);
+  }
+
   let videoUrl: string | null = null;
   const rawVideo = fields.videoUrl.trim();
   if (rawVideo) {

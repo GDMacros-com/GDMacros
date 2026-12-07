@@ -12,6 +12,9 @@ globalThis.fetch=async(url,init)=>{calls++;assert.equal(url,'https://www.boomlin
 const first=await gd.lookupLevel('10565740');assert.deepEqual(first,{ok:true,data:{levelId:'10565740',name:'Bloodbath',creator:'Riot',difficulty:'Extreme Demon',downloads:195,likes:-3,length:'Long',stars:10,songName:'At the Speed of Light',platformer:false}});
 assert.deepEqual(await gd.lookupLevel('10565740'),first);assert.equal(calls,1);
 body=response(row('222',':15:5:17:0:35:0'));const platform=await gd.lookupLevel('222');assert.equal(platform.data.platformer,true);assert.equal(platform.data.songName,'Stereo Madness');assert.equal(platform.data.difficulty,'Insane');
+const encodedDescription=Buffer.from('Ready to play ✓').toString('base64url');
+body=response(row('223',`:3:${encodedDescription}`));
+assert.equal((await gd.lookupLevel('223')).data.description,'Ready to play ✓');
 body=response(row('333'));assert.deepEqual(await gd.lookupLevel('444'),{ok:false,reason:'not-found'});
 body='-1';assert.deepEqual(await gd.searchLevels('absent'),{ok:true,data:[]});assert.deepEqual(await gd.lookupLevel('555'),{ok:false,reason:'not-found'});
 status=403;assert.deepEqual(await gd.lookupLevel('666'),{ok:false,reason:'unavailable'});

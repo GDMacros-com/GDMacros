@@ -10,12 +10,18 @@ import modFile from "./images/mod-file.png";
 import restartNow from "./images/restart-now.png";
 
 const latestRelease = "https://github.com/GDMacros-com/GDMacros-mod/releases/latest";
+const downloads = [
+  { platform: "Windows", file: "gdmacros.public.geode" },
+  { platform: "Android", file: "gdmacros.public-android.geode" },
+  { platform: "iOS", file: "gdmacros.public-ios.geode" },
+];
+
 const steps = [
-  { title: "Click the Geode Button.", image: geodeButton, alt: "The Geode icon is in the bottom row of the Geometry Dash main menu." },
-  { title: "Click the Settings Button On The Bottom Left", image: geodeSettings, alt: "Look for the gear icon in the lower-left corner of the Geode mod list." },
-  { title: "Click the Install From File Button", image: installFromFile, alt: "Install From File is to the right of Copy Mods List in Geode settings." },
-  { title: "Add the GDMacros Mod", image: modFile, alt: "Select the downloaded file named gdmacros.public.geode." },
-  { title: "Click the Restart Now Button", image: restartNow, alt: "Restart Now appears at the bottom center of the Geode mod list." },
+  { title: "Open Geode from the Geometry Dash main menu", image: geodeButton, alt: "The Geode icon is in the bottom row of the Geometry Dash main menu." },
+  { title: "Open Geode settings", image: geodeSettings, alt: "Look for the gear icon in the lower-left corner of the Geode mod list." },
+  { title: "Choose Install from File", image: installFromFile, alt: "Install from File is to the right of Copy Mods List in Geode settings." },
+  { title: "Select the .geode file you downloaded", image: modFile, alt: "The file picker shows a downloaded GDMacros package." },
+  { title: "Restart Geometry Dash", image: restartNow, alt: "Restart Now appears at the bottom center of the Geode mod list." },
 ];
 
 export default function ModDownload() {
@@ -28,19 +34,22 @@ export default function ModDownload() {
 
   return (
     <>
-      <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-3">
-        <a
-          href={`${latestRelease}/download/gdmacros.public.geode`}
-          onClick={() => setShowGuide(true)}
-          className="inline-flex items-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-accent-hover"
-        >
-          <DownloadIcon aria-hidden="true" className="h-4 w-4" />
-          Download Latest .geode
-        </a>
-        <a href={latestRelease} className="text-sm font-medium text-accent-soft hover:underline">
-          View release on GitHub
-        </a>
+      <div className="mt-6 grid max-w-xl gap-3 sm:grid-cols-3">
+        {downloads.map(({ platform, file }) => (
+          <a
+            key={platform}
+            href={`${latestRelease}/download/${file}`}
+            onClick={() => setShowGuide(true)}
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-accent-hover"
+          >
+            <DownloadIcon aria-hidden="true" className="h-4 w-4" />
+            Download for {platform}
+          </a>
+        ))}
       </div>
+      <a href={latestRelease} className="mt-3 inline-block text-sm font-medium text-accent-soft hover:underline">
+        View release on GitHub
+      </a>
 
       {showGuide && (
         <section className="mt-9" aria-labelledby="installation-guide">

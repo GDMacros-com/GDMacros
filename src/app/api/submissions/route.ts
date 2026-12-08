@@ -245,7 +245,7 @@ export async function POST(request: NextRequest) {
   }
 
   const values = normaliseSubmission(fields);
-  const { error: rpcError } = await supabase.rpc("create_submission", {
+  const { data: createdId, error: rpcError } = await supabase.rpc("create_submission", {
     p_id: submissionId,
     // From GDBrowser, not from the request.
     p_level_name: level.data.name,
@@ -273,5 +273,10 @@ export async function POST(request: NextRequest) {
     return bad(400, submissionErrorMessage(rpcError));
   }
 
-  return NextResponse.json({ id: submissionId }, { status: 201 });
+  if (createdId !== submissionId) {
+    console.error("[submissions] queue returned an unexpected receipt", { submissionId });
+    return bad(502, "Could not confirm submission. Check My Submissions before retrying.");
+  }
+
+  return NextResponse.json({ id: submissionId, status: "pending" }, { status: 201 });
 }

@@ -293,7 +293,7 @@ await check('mod uploads use authoritative level and replay data and clean stora
       assert.equal(args.p_fps, 240);
       assert.equal(args.p_macro_author, 'Player credit');
       if (!queueFails) queued = args.p_id;
-      return { error: queueFails ? { message: 'Test failure' } : null };
+      return { data: queueFails ? null : queued, error: queueFails ? { message: 'Test failure' } : null };
     },
   };
   const submit = load('src/app/api/submissions/route.ts', {
@@ -350,7 +350,9 @@ await check('mod uploads use authoritative level and replay data and clean stora
   assert.match((await mismatch.json()).fields.levelId, /456/);
   assert.deepEqual(effects.splice(0), ['lookup']);
   embeddedLevel = 123;
-  assert.equal((await upload()).status, 201);
+  const receipt = await upload();
+  assert.equal(receipt.status, 201);
+  assert.deepEqual(await receipt.json(), { id: queued, status: 'pending' });
   assert.deepEqual(effects.splice(0), ['lookup', 'save', 'create_submission']);
   assert.equal((await upload()).status, 409);
   assert.deepEqual(effects.splice(0), ['lookup']);
@@ -366,6 +368,30 @@ await check('mod uploads use authoritative level and replay data and clean stora
   queueFails = true;
   assert.equal((await upload()).status, 400);
   assert.deepEqual(effects, ['lookup', 'save', 'create_submission', 'remove']);
+});
+
+await check('staff can find pending or processing entries by name or submission ID', async () => {
+  const criteria = [];
+  const query = {
+    select: () => query,
+    order: () => query,
+    eq: (field, value) => { criteria.push(['eq', field, value]); return query; },
+    ilike: (field, value) => { criteria.push(['ilike', field, value]); return query; },
+    then: resolve => resolve({ data: [] }),
+  };
+  const page = load('src/app/admin/submissions/page.tsx', {
+    '@/lib/admin': { getCurrentStaff: async () => ({ role: 'admin' }) },
+    '@/lib/supabase/server': { ...server, createClient: async () => ({ from: () => query }) },
+    '@/lib/actions/submissions': { listSubmissionBans: async () => null },
+  }).default;
+  const render = async params => page({ searchParams: Promise.resolve(params) });
+  await render({ q: ' NIWA ' });
+  assert.deepEqual(criteria.splice(0), [['ilike', 'level_name', '%NIWA%']]);
+  const receipt = '12345678-1234-8234-8234-123456789abc';
+  await render({ q: receipt });
+  assert.deepEqual(criteria.splice(0), [['eq', 'id', receipt]]);
+  await render({ status: 'processing', q: 'A_100%' });
+  assert.deepEqual(criteria, [['eq', 'status', 'processing'], ['ilike', 'level_name', '%A\\_100\\%%']]);
 });
 
 await check('a regular website account can approve a public connection and only its game retrieves it', async () => {

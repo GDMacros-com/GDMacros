@@ -364,30 +364,47 @@ function Card({
 }
 
 const FILTERS = [
+  { id: "all", label: "All active" },
   { id: "pending", label: "Pending" },
   { id: "processing", label: "Processing" },
-  { id: "all", label: "All active" },
 ] as const;
 
-export default function ReviewQueue({ rows, filter }: { rows: AdminRow[]; filter: string }) {
+export default function ReviewQueue({ rows, filter, search }: { rows: AdminRow[]; filter: string; search: string }) {
   const router = useRouter();
   const [selected, setSelected] = useState<string[]>([]);
   const [batchRunning, setBatchRunning] = useState(false);
   const [batchRows, setBatchRows] = useState<AdminRow[] | null>(null);
   const selectedRows = rows.filter((row) => selected.includes(row.id) && row.status === "pending");
+  function navigate(status: string, value: string) {
+    const params = new URLSearchParams();
+    if (status !== "all") params.set("status", status);
+    if (value) params.set("q", value);
+    router.push("/admin/submissions" + (params.size ? "?" + params.toString() : ""));
+  }
 
   return (
     <>
+      <form className="mb-3 flex flex-wrap gap-2" onSubmit={(event) => {
+        event.preventDefault();
+        navigate(filter, String(new FormData(event.currentTarget).get("q") ?? "").trim());
+      }}>
+        <input key={search} name="q" defaultValue={search} maxLength={100}
+          aria-label="Search by level name or submission ID"
+          placeholder="Level name or submission ID"
+          className="min-w-[220px] flex-1 rounded-lg border border-border bg-surface px-3 py-2 text-[13px] text-text" />
+        <button type="submit" className="rounded-lg border border-border px-3 py-2 text-[13px] font-semibold">
+          Search
+        </button>
+        {search && <button type="button" onClick={() => navigate(filter, "")} className="px-2 text-[13px] text-muted">
+          Clear
+        </button>}
+      </form>
       <div className="mb-4 flex flex-wrap gap-1.5">
         {FILTERS.map((f) => (
           <button
             key={f.id}
             type="button"
-            onClick={() =>
-              router.push(
-                f.id === "pending" ? "/admin/submissions" : `/admin/submissions?status=${f.id}`,
-              )
-            }
+            onClick={() => navigate(f.id, search)}
             aria-pressed={filter === f.id}
             className={`rounded-lg border px-3 py-1.5 text-[12.5px] font-semibold transition-colors ${
               filter === f.id
@@ -423,7 +440,9 @@ export default function ReviewQueue({ rows, filter }: { rows: AdminRow[]; filter
         <div className="card px-6 py-16 text-center">
           <p className="text-[15px] font-semibold text-text">Nothing here</p>
           <p className="mt-1.5 text-[13px] text-muted">
-            {filter === "pending"
+            {search
+              ? "No active submissions match this search."
+              : filter === "pending"
               ? "No submissions are waiting for review."
               : filter === "processing"
                 ? "Nothing is being published right now."

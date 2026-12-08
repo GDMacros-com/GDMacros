@@ -17,6 +17,7 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 const STATUSES = new Set(["pending", "processing", "all"]);
+const SUBMISSION_ID = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 
 /**
  * The review queue.
@@ -40,7 +41,7 @@ const STATUSES = new Set(["pending", "processing", "all"]);
 export default async function AdminSubmissionsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string }>;
+  searchParams: Promise<{ status?: string; q?: string }>;
 }) {
   if (!isSupabaseConfigured) redirect("/login");
 
@@ -50,7 +51,8 @@ export default async function AdminSubmissionsPage({
   if (!staff) notFound();
 
   const params = await searchParams;
-  const filter = params.status && STATUSES.has(params.status) ? params.status : "pending";
+  const filter = params.status && STATUSES.has(params.status) ? params.status : "all";
+  const search = typeof params.q === "string" ? params.q.trim().slice(0, 100) : "";
 
   const supabase = await createClient();
 
@@ -62,6 +64,10 @@ export default async function AdminSubmissionsPage({
     .order("created_at", { ascending: false });
 
   if (filter !== "all") query = query?.eq("status", filter);
+  if (search) {
+    query = SUBMISSION_ID.test(search) ? query?.eq("id", search) :
+      query?.ilike("level_name", "%" + search.replace(/[\\%_]/g, "\\$&") + "%");
+  }
 
   const [review, bans] = await Promise.all([query, staff.role === "trial_mod" ? null : listSubmissionBans()]);
 
@@ -127,7 +133,7 @@ export default async function AdminSubmissionsPage({
           The queue could not be loaded. Reload the page.
         </div>
       ) : (
-        <ReviewQueue rows={rows} filter={filter} />
+        <ReviewQueue rows={rows} filter={filter} search={search} />
       )}
 
       {bans && <SubmissionBans initial={"bans" in bans ? bans.bans : []} />}

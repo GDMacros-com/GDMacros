@@ -268,10 +268,22 @@ await check('mod uploads use authoritative level and replay data and clean stora
   const effects = [];
   let embeddedLevel = 123;
   let queueFails = false;
+  let queued = null;
+  let prior = false;
+  let collision = false;
   const db = {
     from: table => {
-      assert.equal(table, 'profiles');
-      return { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { id } }) }) }) };
+      assert.ok(['profiles', 'submissions', 'published_submissions'].includes(table));
+      const filters = new Map();
+      const query = {
+        select: () => query,
+        eq: (column, value) => { filters.set(column, value); return query; },
+        order: () => query,
+        limit: async () => ({ data: prior ? [{ id: 'legacy-id' }] : [] }),
+        maybeSingle: async () => ({ data: table === 'profiles' ? { id } :
+          table === 'submissions' && filters.get('id') === queued ? { id: queued } : null }),
+      };
+      return query;
     },
     rpc: async (method, args) => {
       effects.push(method);
@@ -280,6 +292,7 @@ await check('mod uploads use authoritative level and replay data and clean stora
       assert.equal(args.p_level_creator, 'Verified creator');
       assert.equal(args.p_fps, 240);
       assert.equal(args.p_macro_author, 'Player credit');
+      if (!queueFails) queued = args.p_id;
       return { error: queueFails ? { message: 'Test failure' } : null };
     },
   };
@@ -290,7 +303,14 @@ await check('mod uploads use authoritative level and replay data and clean stora
     '@/lib/supabase/server': { createClient: fail('cookie-based fallback'), getUser: fail('cookie-based fallback') },
     '@/lib/supabase/storage-admin': {
       isStorageAdminConfigured: true,
-      putSubmissionObject: async () => { effects.push('save'); return { ok: true }; },
+      putSubmissionObject: async () => {
+        effects.push('save');
+        return collision ? { ok: false, conflict: true } : { ok: true };
+      },
+      downloadSubmissionObject: async () => {
+        effects.push('read legacy file');
+        return { ok: true, bytes: Buffer.from('test fixture') };
+      },
       deleteSubmissionObject: async () => { effects.push('remove'); return { ok: true }; },
     },
     '@/lib/types': { CURRENT_GAME_VERSION: '2.2091' },
@@ -309,7 +329,7 @@ await check('mod uploads use authoritative level and replay data and clean stora
       normaliseSubmission: fields => ({ ...fields, fps: Number(fields.fps) }),
       submissionErrorMessage: () => 'Could not queue replay.',
     },
-  }, { File, Uint8Array, crypto, console: { error() {} } });
+  }, { File, Uint8Array, Buffer, console: { error() {} } });
   const upload = (authorization = 'Bearer approved', levelId = '123') => {
     const form = new FormData();
     for (const [field, value] of Object.entries({
@@ -332,6 +352,17 @@ await check('mod uploads use authoritative level and replay data and clean stora
   embeddedLevel = 123;
   assert.equal((await upload()).status, 201);
   assert.deepEqual(effects.splice(0), ['lookup', 'save', 'create_submission']);
+  assert.equal((await upload()).status, 409);
+  assert.deepEqual(effects.splice(0), ['lookup']);
+  queued = null;
+  prior = true;
+  assert.equal((await upload()).status, 409);
+  assert.deepEqual(effects.splice(0), ['lookup', 'read legacy file']);
+  prior = false;
+  collision = true;
+  assert.equal((await upload()).status, 409);
+  assert.deepEqual(effects.splice(0), ['lookup', 'save']);
+  collision = false;
   queueFails = true;
   assert.equal((await upload()).status, 400);
   assert.deepEqual(effects, ['lookup', 'save', 'create_submission', 'remove']);
@@ -340,7 +371,7 @@ await check('mod uploads use authoritative level and replay data and clean stora
 await check('a regular website account can approve a public connection and only its game retrieves it', async () => {
   const { NextRequest, NextResponse } = require('next/server');
   const site = 'https://www.gdmacros.com';
-  const user = { id: 'public-user' };
+  const user = { id: 'public-user', email: 'person@example.test', email_confirmed_at: '2026-01-01' };
   const now = Date.now();
   let time = now;
   const clock = class extends Date { static now() { return time; } };
@@ -374,6 +405,13 @@ await check('a regular website account can approve a public connection and only 
     '@/lib/rateLimit': { rateLimit: () => ({ ok: true }) },
     '@/lib/supabase/storage-admin': storage,
     '@/lib/site': { site: { url: site } },
+    '@/lib/publicModDevice': { createDeviceApproval: async (id, email, username, challenge) => {
+      assert.equal(id, user.id);
+      assert.equal(email, user.email);
+      assert.equal(username, 'Player');
+      return { code: sessions.createPublicUploadCode('user-access', Math.floor(now / 1000) + 3600, challenge),
+        connection: sessions.createPublicDeviceToken('device-refresh', challenge), username, seconds: 1800 };
+    } },
     '@/lib/supabase/server': { createClient: async () => ({
       auth: {
         getUser: async () => ({ data: { user: signedIn ? user : null }, error: null }),
@@ -384,7 +422,7 @@ await check('a regular website account can approve a public connection and only 
       from: table => {
         assert.equal(table, 'profiles');
         return { select: () => ({ eq: () => ({ maybeSingle: async () => ({
-          data: profile ? { id: user.id } : null, error: null,
+          data: profile ? { id: user.id, username: 'Player' } : null, error: null,
         }) }) }) };
       },
     }) },
@@ -397,7 +435,7 @@ await check('a regular website account can approve a public connection and only 
   const game = body => connectApi.POST(new Request(site + '/api/public-mod/connect', {
     method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
   }));
-  const issued = await game({ challenge });
+  const issued = await game({ challenge, remember: true });
   assert.equal(issued.status, 201);
   const { ticket, expiresIn } = await issued.json();
   assert.equal(expiresIn, 600);
@@ -439,7 +477,14 @@ await check('a regular website account can approve a public connection and only 
   const retrieved = await game({ ticket, verifier });
   assert.equal(retrieved.status, 200);
   assert.equal(retrieved.headers.get('cache-control'), 'no-store');
-  const { code } = await retrieved.json();
+  const { code, connection, username } = await retrieved.json();
+  assert.equal(username, 'Player');
+  const device = (proof = verifier) => new Request(site + '/api/public-mod/account', {
+    headers: { authorization: 'Bearer ' + connection, 'x-gdmacros-verifier': proof },
+  });
+  assert.equal(sessions.readPublicDeviceToken(device()).refreshToken, 'device-refresh');
+  assert.equal(sessions.readPublicDeviceToken(device('c'.repeat(64))), null);
+  assert.equal(await sessions.authorizePublicUpload(device()), null);
   assert.equal((await sessions.authorizePublicUpload(new Request(site + '/api/submissions', {
     headers: { authorization: 'Bearer ' + code, 'x-gdmacros-verifier': verifier },
   }))).user.id, user.id);
@@ -451,6 +496,102 @@ await check('a regular website account can approve a public connection and only 
   time += 601_000;
   assert.equal((await game({ ticket, verifier })).status, 410);
   assert.equal((await browse()).status, 410);
+});
+
+await check('a saved public device reconnects and reads only the signed-in user’s submission history', async () => {
+  const site = 'https://www.gdmacros.com';
+  const user = { id: 'public-user' };
+  const makeSession = refresh_token => ({
+    user, access_token: 'device-access', refresh_token, expires_at: Math.floor(Date.now() / 1000) + 3600,
+  });
+  const fixtures = {
+    profiles: [{ id: user.id, username: 'Player' }],
+    submissions: [
+      { id: 'pending', submitted_by: user.id, level_id: '123', level_name: 'Own level', recorder: 'Eclipse', status: 'pending' },
+      { id: 'other', submitted_by: 'other-user', level_id: '999', level_name: 'Other level', recorder: 'Eclipse', status: 'processing' },
+    ],
+    published_submissions: [
+      { submission_id: 'accepted', user_id: user.id, level_id: '456', level_name: 'Published level', recorder: 'Mega Hack' },
+      { submission_id: 'other', user_id: 'other-user', level_id: '999', level_name: 'Other level', recorder: 'Eclipse' },
+    ],
+  };
+  let refreshes = 0;
+  let disconnected = false;
+  const db = {
+    auth: { getUser: async access => {
+      assert.equal(access, 'device-access');
+      return { data: { user }, error: null };
+    } },
+    from: table => {
+      let rows = fixtures[table];
+      const query = {
+        select: () => query,
+        eq: (field, value) => { rows = rows.filter(row => row[field] === value); return query; },
+        order: () => query,
+        limit: async count => ({ data: rows.slice(0, count) }),
+        maybeSingle: async () => ({ data: rows[0] }),
+      };
+      return query;
+    },
+  };
+  const services = {
+    '@supabase/supabase-js': { createClient: (_url, key, options) => {
+      if (key === 'secret') return { auth: { admin: {
+        generateLink: async input => {
+          assert.deepEqual({ ...input }, { type: 'magiclink', email: 'player@example.test' });
+          return { data: { user, properties: { hashed_token: 'hash' } } };
+        },
+        signOut: async (access, scope) => {
+          assert.equal(access, 'device-access');
+          assert.equal(scope, 'local');
+          disconnected = true;
+          return {};
+        },
+      } } };
+      if (options.global) {
+        assert.equal(options.global.headers.Authorization, 'Bearer device-access');
+        return db;
+      }
+      return { auth: {
+        verifyOtp: async input => {
+          assert.equal(input.token_hash, 'hash');
+          return { data: { session: makeSession('refresh-1') } };
+        },
+        refreshSession: async input => {
+          refreshes++;
+          if (disconnected) return { error: { code: 'session_not_found' } };
+          assert.match(input.refresh_token, /^refresh-[12]$/);
+          return { data: { session: makeSession('refresh-2') } };
+        },
+      } };
+    } },
+    '@/lib/supabase/config': {
+      isSupabaseConfigured: true, SUPABASE_URL: 'https://db.example.test', SUPABASE_PUBLISHABLE_KEY: 'public',
+    },
+  };
+  const globals = { Buffer, Response, URL, process: { env: { SUPABASE_SECRET_KEY: 'secret' } } };
+  const sessions = load('src/lib/modSession.ts', services, globals);
+  const devices = load('src/lib/publicModDevice.ts', { ...services, '@/lib/modSession': sessions }, globals);
+  const api = load('src/app/api/public-mod/account/route.ts', {
+    ...services, '@/lib/modSession': sessions, '@/lib/publicModDevice': devices,
+    '@/lib/rateLimit': { rateLimit: () => ({ ok: true }) },
+  }, globals);
+  const verifier = 'a'.repeat(64);
+  const challenge = createHash('sha256').update(verifier).digest('hex');
+  const approval = await devices.createDeviceApproval(user.id, 'player@example.test', 'Player', challenge);
+  const request = (token, proof = verifier, query = '') => new Request(site + '/api/public-mod/account' + query, {
+    headers: { authorization: 'Bearer ' + token, 'x-gdmacros-verifier': proof },
+  });
+  assert.equal((await api.POST(request(approval.connection, 'c'.repeat(64)))).status, 401);
+  assert.equal(refreshes, 0);
+  const renewed = await (await api.POST(request(approval.connection))).json();
+  assert.equal(renewed.username, 'Player');
+  assert.equal(sessions.readPublicDeviceToken(request(renewed.connection)).refreshToken, 'refresh-2');
+  const history = await (await api.GET(request(renewed.code))).json();
+  assert.deepEqual(history.submissions.map(row => [row.id, row.status]), [['123', 'pending'], ['456', 'published']]);
+  assert.equal((await api.GET(request(renewed.connection))).status, 401);
+  assert.equal((await api.POST(request(renewed.connection, verifier, '?action=disconnect'))).status, 200);
+  assert.equal((await api.POST(request(renewed.connection))).status, 401);
 });
 
 console.log(`${checks} application permission scenarios passed`);

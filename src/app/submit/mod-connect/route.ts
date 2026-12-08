@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { createPublicUploadCode, modSessionConfigured, publicConnectCookie, readPublicConnectTicket } from "@/lib/modSession";
 import { rateLimit } from "@/lib/rateLimit";
+import { createDeviceApproval } from "@/lib/publicModDevice";
 import { site } from "@/lib/site";
 import { createClient } from "@/lib/supabase/server";
 import { savePublicModApproval } from "@/lib/supabase/storage-admin";
@@ -55,7 +56,7 @@ export async function GET(request: NextRequest) {
     const params = new URLSearchParams({ next: destination });
     return remember(redirectTo("/login?" + params), value, maxAge);
   }
-  const { data: profile, error } = await client.from("profiles").select("id").eq("id", user.id).maybeSingle();
+  const { data: profile, error } = await client.from("profiles").select("username").eq("id", user.id).maybeSingle();
   if (error) return page("<p>We couldn't check your profile. Reload this page to try again.</p>", 503);
   if (!profile) return remember(redirectTo("/welcome"), value, maxAge);
   return remember(page(
@@ -84,7 +85,7 @@ export async function POST(request: NextRequest) {
   const client = await createClient();
   const user = (await client?.auth.getUser())?.data.user;
   if (!client || !user) return redirectTo("/submit/mod-connect?ticket=" + value);
-  const { data: profile, error } = await client.from("profiles").select("id").eq("id", user.id).maybeSingle();
+  const { data: profile, error } = await client.from("profiles").select("username").eq("id", user.id).maybeSingle();
   if (error) return page("<p>We couldn't check your profile. Go back and try again.</p>", 503);
   if (!profile) return redirectTo("/welcome");
   const session = (await client.auth.getSession()).data.session;
@@ -92,7 +93,17 @@ export async function POST(request: NextRequest) {
   if (!rateLimit("mod-connect-approve:" + user.id, 12, 60_000).ok) {
     return page("<p>Too many connection attempts. Wait a minute and try again.</p>", 429);
   }
-  const code = createPublicUploadCode(session.access_token, session.expires_at, ticket.challenge, 30);
+  let code: string;
+  try {
+    if (ticket.remember) {
+      if (!user.email || !user.email_confirmed_at) return page("<p>Confirm your email before connecting Geometry Dash.</p>", 403);
+      code = JSON.stringify(await createDeviceApproval(user.id, user.email, profile.username, ticket.challenge));
+    } else {
+      code = createPublicUploadCode(session.access_token, session.expires_at, ticket.challenge, 30);
+    }
+  } catch {
+    return page("<p>We couldn't start the game session. Go back and try again.</p>", 503);
+  }
   const id = createHash("sha256").update(value).digest("hex");
   const saved = await savePublicModApproval(id, code).catch(() => false);
   if (!saved) return page("<p>We couldn't connect to the mod. Go back and try again.</p>", 503);

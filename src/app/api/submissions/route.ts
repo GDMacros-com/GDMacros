@@ -1,7 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { createHash } from "node:crypto";
 import { createClient, getUser } from "@/lib/supabase/server";
 import {
   deleteSubmissionObject,
+  downloadSubmissionObject,
   isStorageAdminConfigured,
   putSubmissionObject,
 } from "@/lib/supabase/storage-admin";
@@ -59,6 +61,14 @@ export const runtime = "nodejs";
 
 function bad(status: number, error: string, fields?: FieldErrors) {
   return NextResponse.json({ error, fields }, { status });
+}
+
+function replayId(userId: string, levelId: string, bytes: Uint8Array) {
+  const digest = createHash("sha256").update(userId).update("\0").update(levelId).update("\0").update(bytes).digest();
+  digest[6] = (digest[6] & 15) | 0x80;
+  digest[8] = (digest[8] & 63) | 0x80;
+  const hex = digest.subarray(0, 16).toString("hex");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
 export async function POST(request: NextRequest) {
@@ -203,12 +213,33 @@ export async function POST(request: NextRequest) {
     videoUrl = canonicalUrl(videoId);
   }
 
-  // Generated here. The caller never supplies it, so it cannot be aimed at
-  // another user's folder or at an existing object.
-  const submissionId = crypto.randomUUID();
+  // Identical bytes for the same account and level take the same private path.
+  // Non-overwriting storage prevents concurrent identical uploads.
+  const submissionId = replayId(user.id, level.data.levelId, bytes);
+  const [submitted, published, previous] = await Promise.all([
+    supabase.from("submissions").select("id").eq("submitted_by", user.id).eq("id", submissionId).maybeSingle(),
+    supabase.from("published_submissions").select("submission_id").eq("user_id", user.id)
+      .eq("submission_id", submissionId).maybeSingle(),
+    supabase.from("submissions").select("id").eq("submitted_by", user.id)
+      .eq("level_id", level.data.levelId).eq("file_size", bytes.byteLength)
+      .order("created_at", { ascending: false }).limit(20),
+  ]);
+  if (submitted.error || published.error || previous.error) {
+    return bad(503, "Could not check for duplicate submissions. Try again.");
+  }
+  if (submitted.data || published.data) return bad(409, "You already submitted this replay.");
+  // Submissions created before content-based IDs still have random IDs.
+  const incoming = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  for (const row of previous.data ?? []) {
+    const stored = await downloadSubmissionObject(user.id, row.id);
+    if (stored.ok && incoming.equals(stored.bytes)) {
+      return bad(409, "You already submitted this replay.");
+    }
+  }
 
   const put = await putSubmissionObject(user.id, submissionId, bytes);
   if (!put.ok) {
+    if (put.conflict) return bad(409, "This replay is already being submitted. Check My submissions before trying again.");
     console.error("[submissions] upload failed", { submissionId, reason: put.error });
     return bad(502, "The upload did not finish. Please try again.");
   }

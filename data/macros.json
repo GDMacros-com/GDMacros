@@ -663,23 +663,6 @@
     ]
   },
   {
-    "name": "MikuMikuMikuMiku",
-    "creator": "OddMod",
-    "levelId": "82824219",
-    "video": "https://www.youtube.com/watch?v=VQOJ_SZ0Nto",
-    "addedAt": "2026-12-05",
-    "macros": [
-      {
-        "author": "ChesszDC",
-        "recorder": "Mega Hack",
-        "fps": 240,
-        "testedAt": "2026-12-05",
-        "downloadType": "GitHub",
-        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-82824219/ChesszDC-MikuMikuMikuMiku-Mega-Hack.gdr2"
-      }
-    ]
-  },
-  {
     "name": "ORB CLICKER",
     "creator": "ItsMeGeoGD",
     "levelId": "112517666",

@@ -139,7 +139,7 @@ export async function putSubmissionObject(
   userId: string,
   submissionId: string,
   body: ArrayBuffer | Uint8Array,
-): Promise<{ ok: true } | { ok: false; error: string }> {
+): Promise<{ ok: true } | { ok: false; error: string; conflict?: boolean }> {
   try {
     const { error } = await adminClient()
       .storage.from(BUCKET)
@@ -148,7 +148,8 @@ export async function putSubmissionObject(
         contentType: "application/octet-stream",
       });
     // Only the message, never the whole error object, which can carry headers.
-    return error ? { ok: false, error: error.message } : { ok: true };
+    return error ? { ok: false, error: error.message, conflict: error.status === 409 ||
+      ["409", "Duplicate", "ResourceAlreadyExists"].includes(error.statusCode ?? "") } : { ok: true };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "upload failed" };
   }

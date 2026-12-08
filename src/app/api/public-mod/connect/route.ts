@@ -17,7 +17,7 @@ export async function POST(request: Request) {
     if (!rateLimit("mod-connect-start:" + ip, 12, 60_000).ok) {
       return reply({ error: "Too many connection attempts. Wait a minute and try again." }, 429);
     }
-    return reply({ ticket: createPublicConnectTicket(body.challenge), expiresIn: publicConnectSeconds }, 201);
+    return reply({ ticket: createPublicConnectTicket(body.challenge, "remember" in body && body.remember === true), expiresIn: publicConnectSeconds }, 201);
   }
 
   if (!("ticket" in body) || typeof body.ticket !== "string" ||
@@ -36,7 +36,8 @@ export async function POST(request: Request) {
 
   try {
     const code = await readPublicModApproval(createHash("sha256").update(body.ticket).digest("hex"));
-    return code ? reply({ code }) : reply({ pending: true }, 202);
+    if (!code) return reply({ pending: true }, 202);
+    return ticket.remember ? reply(JSON.parse(code)) : reply({ code });
   } catch {
     return reply({ error: "Could not check the connection. Please try again." }, 503);
   }

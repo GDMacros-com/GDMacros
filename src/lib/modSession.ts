@@ -8,8 +8,8 @@ export const DEVICE_HASH = /^[a-f0-9]{64}$/;
 export const modSessionConfigured = isSupabaseConfigured && Boolean(process.env.SUPABASE_SECRET_KEY);
 const options = { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false };
 
-type Grant = { access: string; until: number; challenge?: string };
-type Purpose = "pair" | "session" | "public-upload" | "public-connect";
+type Grant = { access: string; until: number; challenge?: string; remember?: boolean };
+type Purpose = "pair" | "session" | "public-upload" | "public-connect" | "public-device";
 
 function key(purpose: string) {
   return createHmac("sha256", process.env.SUPABASE_SECRET_KEY ?? "")
@@ -44,13 +44,13 @@ export function createPairCode(access: string, expiresAt: number, challenge: str
 export const publicConnectSeconds = 600;
 export const publicConnectCookie = "gdm-public-connect";
 
-export function createPublicConnectTicket(challenge: string) {
-  return seal({ access: challenge, until: Date.now() + publicConnectSeconds * 1000 }, "public-connect");
+export function createPublicConnectTicket(challenge: string, remember = false) {
+  return seal({ access: challenge, remember, until: Date.now() + publicConnectSeconds * 1000 }, "public-connect");
 }
 
 export function readPublicConnectTicket(ticket: string) {
   const grant = open(ticket, "public-connect");
-  return grant && DEVICE_HASH.test(grant.access) ? { challenge: grant.access, until: grant.until } : null;
+  return grant && DEVICE_HASH.test(grant.access) ? { challenge: grant.access, until: grant.until, remember: grant.remember === true } : null;
 }
 
 export function publicConnectPath(ticket: string) {
@@ -59,6 +59,19 @@ export function publicConnectPath(ticket: string) {
 
 export function createPublicUploadCode(access: string, expiresAt: number, challenge: string, minutes = 5) {
   return seal({ access, challenge, until: Math.min(expiresAt * 1000, Date.now() + minutes * 60_000) }, "public-upload");
+}
+
+export function createPublicDeviceToken(refreshToken: string, challenge: string) {
+  return seal({ access: refreshToken, challenge, until: Date.now() + 366 * 24 * 60 * 60_000 }, "public-device");
+}
+
+export function readPublicDeviceToken(request: Request) {
+  const value = request.headers.get("authorization") ?? "";
+  const verifier = request.headers.get("x-gdmacros-verifier") ?? "";
+  if (!value.startsWith("Bearer ") || !DEVICE_HASH.test(verifier)) return null;
+  const grant = open(value.slice(7), "public-device");
+  const challenge = createHash("sha256").update(verifier).digest("hex");
+  return grant?.challenge === challenge ? { refreshToken: grant.access, challenge } : null;
 }
 
 export async function authorizePublicUpload(request: Request) {

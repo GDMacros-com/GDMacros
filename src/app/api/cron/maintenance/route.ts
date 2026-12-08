@@ -5,6 +5,7 @@ import { drainResultEmailQueue } from "@/lib/email/resultQueue";
 import { drainSupportTicketEmailQueue } from "@/lib/email/supportTicketQueue";
 import { purgeExpiredSupportTickets } from "@/lib/supabase/support-ticket-email-admin";
 import { drainTrialModLogs } from "@/lib/trialMod";
+import { purgePublicModApprovals } from "@/lib/supabase/storage-admin";
 
 /**
  * The nightly maintenance job.
@@ -84,12 +85,16 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
 
-  const [emails, supportEmails, purgedTickets, macroAnnouncements, trialModLogs] = await Promise.all([
+  const [emails, supportEmails, purgedTickets, macroAnnouncements, trialModLogs, purgedModApprovals] = await Promise.all([
     drainResultEmailQueue(),
     drainSupportTicketEmailQueue(),
     purgeExpiredSupportTickets(),
     drainMacroAnnouncements(),
     drainTrialModLogs(),
+    purgePublicModApprovals().catch(() => {
+      console.error("[cron:maintenance] could not purge expired public mod approvals");
+      return null;
+    }),
   ]);
 
   // Counts only. No recipient, no notification id, no message.
@@ -111,6 +116,7 @@ export async function GET(request: NextRequest) {
     supportTicketsPurged: purgedTickets,
     macroAnnouncements,
     trialModLogs,
+    purgedModApprovals,
   };
 
   console.log(`[cron:maintenance] ${JSON.stringify(summary)}`);

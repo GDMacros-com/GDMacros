@@ -53,6 +53,12 @@ export default function LoginForm() {
       return;
     }
 
+    // A pairing route returns a full HTML document, so use a browser navigation.
+    if (/^\/submit\/mod-(?:connect\?ticket|pair\?device)=/.test(next)) {
+      window.location.replace(next);
+      return;
+    }
+
     // refresh() so server components pick up the new cookie before navigating.
     router.refresh();
     router.replace(next);

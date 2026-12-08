@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
+import { publicConnectCookie, publicConnectPath } from "@/lib/modSession";
 import ChangeUsernameForm from "@/components/auth/ChangeUsernameForm";
 import { BellIcon, SettingsIcon, UserIcon } from "@/components/icons";
 import { findAuthorByName } from "@/lib/authors";
@@ -35,6 +37,8 @@ export default async function AccountPage() {
   // mistakes; a server-side getUser() on the page itself cannot.
   const { user, profile } = await getUserAndProfile();
   if (!user) redirect("/login?next=/account");
+  const connect = publicConnectPath((await cookies()).get(publicConnectCookie)?.value ?? "");
+  if (connect) redirect(profile ? connect : "/welcome");
   // No profile row means no username chosen yet. Absence of the row is the
   // signal, which is why a half-built profile is never written.
   if (!profile) redirect("/welcome");

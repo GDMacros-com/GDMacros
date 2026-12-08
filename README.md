@@ -193,7 +193,7 @@ Replace example values before use. The schema and loader live in `src/lib/types.
 
 The initial 381-recording FPS backfill labelled recordings as 240 FPS; it did not convert or independently inspect files. Historical tested dates were derived from first catalog appearance in Git history as an upload baseline, not a new playback check. New publications default to publication day under the operator's upload-time testing workflow. Correct or clear dates that do not represent a completed check.
 
-Removing a recording changes the catalog. Removing the last recording also removes its level page after deployment. Old release assets, public copies and Git history remain. Replacement uploads use new content-addressed asset names and do not overwrite/delete the old files. Revert an incorrect catalog commit and redeploy to undo an edit.
+Removing a recording deletes its entry and its unshared file in the current GDMacros GitHub releases. Removing the last recording also removes its level page after deployment. Maintenance retries recent GitHub file deletions that could not finish. Replacement uploads use new content-addressed asset names and keep the previous file available.
 
 Run `npm run validate` before committing catalog changes.
 

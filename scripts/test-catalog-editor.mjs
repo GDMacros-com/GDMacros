@@ -44,23 +44,55 @@ await test('publisher dates new uploads and editor accepts every current entry',
  for(const l of JSON.parse(fs.readFileSync('data/macros.json','utf8'))) for(const m of l.macros) assert.equal(editor.validateEditor(editor.editorFields(l,m),l.thumbnail),null,l.name);
 });
 let admin=true, reads=0, commits=[], uploads=0, conflict=false, revoke=false;
+let currentText=initial, legacyText='[]', asset=null, cleanupFails=false, cleanupRequests=[], removalCommits=[];
+const officialLink='https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-123/Author-Level-One-Eclipse.gdr2';
 const sha='a'.repeat(40);
-const code=ts.transpileModule(fs.readFileSync('src/app/api/admin/macros/route.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+const transpile = (file) => ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+const code=transpile('src/app/api/admin/macros/route.ts');
 const mocks={
  'next/server':{NextResponse:{json:(body,init)=>Response.json(body,init)}},
  '@/lib/admin':{isCurrentUserAdmin:async()=>admin},
  '@/lib/github/config':{isPublisherConfigured:true},
- '@/lib/github/contents':{getCatalogFile:async()=>{reads++;if(revoke)admin=false;return {text:initial,sha};},commitCatalog:async(...args)=>{if(conflict)throw Error('conflict');commits.push(args);return {commitSha:'b'.repeat(40)};},isConcurrencyConflict:e=>e.message==='conflict'},
- '@/lib/github/releases':{getReleaseByTag:async()=>({id:1}),createLevelRelease:async()=>{throw Error('unexpected creation');},uploadMacroAsset:async()=>{uploads++;return {asset:{browser_download_url:'https://github.com/example/replacement.gdr'}};},sha256Hex:()=> 'c'.repeat(64)},
+ '@/lib/github/contents':{getCatalogFile:async()=>{reads++;if(revoke)admin=false;return {text:currentText,sha};},getLegacyCatalogFile:async()=>({text:legacyText}),commitCatalog:async(...args)=>{if(conflict)throw Error('conflict');commits.push(args);currentText=args[0];return {commitSha:'b'.repeat(40)};},isConcurrencyConflict:e=>e.message==='conflict'},
+ '@/lib/github/releases':{getReleaseByTag:async()=>({id:1}),listReleaseAssets:async()=>asset?[asset]:[],createLevelRelease:async()=>{throw Error('unexpected creation');},uploadMacroAsset:async()=>{uploads++;return {asset:{browser_download_url:'https://github.com/example/replacement.gdr'}};},sha256Hex:()=> 'c'.repeat(64)},
  '@/lib/publish/assetName':assets,'@/lib/catalog-editor':editor,'@/lib/types':types,'@/lib/submissions':submissions,'@/lib/replay':{checkReplay:(bytes, recorder)=>recorder==='zBot'?gdr.checkGdr(bytes):gdr2.checkGdr2(bytes)},
 };
+const removal = {};
+const removalMocks = {
+ 'server-only':{},
+ './client':{ghFetch:async({url,method})=>{
+   if(new URL(url).pathname.endsWith('/commits')) return {data:removalCommits.map(message=>({commit:{message}}))};
+   assert.equal(url,'https://api.github.com/repos/GDMacros-com/GDMacros-downloads/releases/assets/1234');
+   if(method!=='DELETE') return {data:asset};
+   assert.equal(commits.length,1);
+   cleanupRequests.push(url);
+   if(cleanupFails)throw Error('temporary GitHub failure');
+   asset=null;
+   return {status:204};
+ }},
+ './config':{isPublisherConfigured:true,GITHUB_API:'https://api.github.com',GITHUB_ORG:'GDMacros-com',DOWNLOADS_REPO:'GDMacros-downloads',SOURCE_REPO:'GDMacros',CATALOG_PATH:'data/macros.json',PRODUCTION_BRANCH:'main'},
+ './contents':mocks['@/lib/github/contents'],
+ './releases':mocks['@/lib/github/releases'],
+};
+vm.runInNewContext(transpile('src/lib/github/macro-removal.ts'),{exports:removal,require:n=>{assert.ok(n in removalMocks,n);return removalMocks[n];},URL,URLSearchParams,console});
+mocks['@/lib/github/macro-removal']=removal;
 const exports={};vm.runInNewContext(code,{exports,require:n=>{assert.ok(n in mocks,n);return mocks[n];},URL,File,Uint8Array,FormData,JSON,Number,Error,console});
 function request({origin='https://gdmacros.com',token=sha,confirmed='yes',operation='save',values={...fields,author:'Edited'},file}={}){
  const form=new FormData();for(const [k,v] of Object.entries({sha:token,confirmed,operation,levelIndex:'0',macroIndex:'0',fields:JSON.stringify(values)}))form.set(k,v);
  if(file)form.set('file',file);
  return new Request('https://gdmacros.com/api/admin/macros',{method:'POST',headers:origin?{origin}:{},body:form});
 }
-function reset(){admin=true;reads=0;commits=[];uploads=0;conflict=false;revoke=false;}
+function reset(){
+ admin=true;reads=0;commits=[];uploads=0;conflict=false;revoke=false;
+ currentText=initial;legacyText='[]';asset=null;cleanupFails=false;cleanupRequests=[];removalCommits=[];
+}
+function seedManagedRemoval(sharedLink){
+ const data=JSON.parse(initial);
+ data[0].macros[0].downloadLink=officialLink;
+ if(sharedLink)data[1].macros[0].downloadLink=sharedLink;
+ currentText=JSON.stringify(data);
+ asset={id:1234,name:'Author-Level-One-Eclipse.gdr2',browser_download_url:officialLink};
+}
 await test('non-admin GET and direct POST are denied before GitHub calls',async()=>{
  reset();admin=false;assert.equal((await exports.GET()).status,403);assert.equal((await exports.POST(request())).status,403);assert.equal(reads,0);assert.equal(uploads,0);assert.equal(commits.length,0);
 });
@@ -111,5 +143,36 @@ str("author"); str("Zoink");
 await test('revoked admin access stops commit; removal only edits the selected entry',async()=>{
  reset();revoke=true;assert.equal((await exports.POST(request())).status,403);assert.equal(commits.length,0);
  reset();assert.equal((await exports.POST(request({operation:'remove'}))).status,200);assert.equal(JSON.parse(commits[0][0])[0].macros.length,1);assert.equal(uploads,0);
+});
+await test('deletes only the catalog-selected GitHub asset after the catalog commit',async()=>{
+ reset();seedManagedRemoval();
+ const response=await exports.POST(request({operation:'remove',values:{...fields,downloadLink:'https://example.test/other'}}));
+ assert.equal(response.status,200);assert.equal((await response.json()).assetCleanup,'deleted');
+ assert.equal(cleanupRequests.length,1);assert.equal(asset,null);
+ assert.match(commits[0][2],/Removed-Macro-Asset: 1234$/);
+});
+await test('shared links in either catalog prevent deletion, including equivalent URL encodings',async()=>{
+ reset();seedManagedRemoval(officialLink.replace('Author','%41uthor')+'?download=1');
+ let response=await exports.POST(request({operation:'remove'}));
+ assert.equal((await response.json()).assetCleanup,'shared');
+ assert.equal(cleanupRequests.length,0);
+ reset();seedManagedRemoval();
+ legacyText=JSON.stringify([{macros:[{downloadLink:officialLink}]}]);
+ response=await exports.POST(request({operation:'remove'}));
+ assert.equal((await response.json()).assetCleanup,'shared');
+ assert.equal(cleanupRequests.length,0);
+});
+await test('a failed catalog commit sends no delete and a failed delete can be retried from the commit',async()=>{
+ reset();seedManagedRemoval();conflict=true;
+ assert.equal((await exports.POST(request({operation:'remove'}))).status,409);
+ assert.equal(cleanupRequests.length,0);
+ conflict=false;cleanupFails=true;
+ const response=await exports.POST(request({operation:'remove'}));
+ assert.equal((await response.json()).assetCleanup,'pending');
+ removalCommits=[commits[0][2],commits[0][2],'Unrelated change\n\nRemoved-Macro-Asset: 2000'];
+ cleanupFails=false;
+ assert.equal((await removal.retryRecentMacroAssetRemovals()).deleted,1);
+ assert.equal((await removal.retryRecentMacroAssetRemovals()).deleted,0);
+ assert.equal(cleanupRequests.length,2);
 });
 console.log(`${count} catalog editor scenarios passed`);

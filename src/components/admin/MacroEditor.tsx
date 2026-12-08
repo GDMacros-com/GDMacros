@@ -13,6 +13,13 @@ const labels: Record<keyof EditorFields, string> = {
   addedAt:"Level added date", author:"Macro author", recorder:"Recorder", fps:"Recording FPS",
   downloadType:"Download host", downloadLink:"Download URL", testedAt:"Last tested date",
 };
+const cleanupMessages: Record<string, string> = {
+  deleted: " The GitHub file was deleted.",
+  absent: " The GitHub file was already gone.",
+  shared: " The GitHub file is still used by another catalog entry.",
+  unmanaged: " Downloads outside the current GDMacros releases are kept.",
+  pending: " GitHub file deletion is pending and will be retried during maintenance.",
+};
 const levelKeys = ["name", "creator", "levelId", "slug", "description", "video", "thumbnail", "addedAt"] as const;
 const macroKeys = ["author", "recorder", "fps", "downloadType", "downloadLink", "testedAt"] as const;
 
@@ -65,7 +72,8 @@ export default function MacroEditor() {
       const response = await fetch("/api/admin/macros", { method:"POST", body:form });
       const body = await response.json();
       if (!response.ok) throw new Error(body.error);
-      setMessage(body.unchanged ? "Nothing changed." : `Saved. The public site updates after deployment. Commit ${body.commitSha.slice(0, 7)}.`);
+      const cleanup = cleanupMessages[body.assetCleanup] ?? "";
+      setMessage(body.unchanged ? "Nothing changed." : `Saved. The public site updates after deployment. Commit ${body.commitSha.slice(0, 7)}.${cleanup}`);
       await load(true);
     } catch (error) { setMessage(error instanceof Error ? error.message : "Could not save. Reload before retrying."); }
     finally { setBusy(false); setConfirm(null); }
@@ -116,10 +124,10 @@ export default function MacroEditor() {
       </section>
       {!confirm ? <div className="flex flex-wrap gap-3">
         <button className={`${buttonClass} bg-accent text-white`} onClick={() => review("save")}>Review changes</button>
-        <button className={`${buttonClass} text-red-400`} onClick={() => review("remove")}>Remove from catalog</button>
+        <button className={`${buttonClass} text-red-400`} onClick={() => review("remove")}>Remove macro</button>
       </div> : <section className="card space-y-3 p-5" aria-label="Confirm catalog change">
         <h2 className="font-bold">{confirm === "remove" ? "Remove this macro?" : "Confirm changes"}</h2>
-        {confirm === "remove" ? <p className="text-sm">Remove {original?.author}&apos;s {original?.recorder} macro from {selectedLevel.name}. {selectedLevel.macros!.length === 1 && "This is the last macro, so its level page will also be removed."} The original download file and Git history remain public.</p>
+        {confirm === "remove" ? <p className="text-sm">Remove {original?.author}&apos;s {original?.recorder} macro from {selectedLevel.name}. {selectedLevel.macros!.length === 1 && "This is the last macro, so its level page will also be removed."} If this recording has its own file in a current GDMacros GitHub release, that file will be permanently deleted.</p>
           : <><dl className="space-y-2 text-sm">{original && (Object.keys(labels) as (keyof EditorFields)[]).filter(k => fields[k] !== original[k]).map(k => <div key={k} className="break-words"><dt className="font-semibold">{labels[k]}</dt><dd><span className="text-muted">{original[k] || "(blank)"}</span> → {fields[k] || "(blank)"}</dd></div>)}</dl>
             {file && <p className="break-all text-sm">Replacement: {file.name} ({file.size.toLocaleString()} bytes). Its GitHub URL replaces the download fields above.</p>}</>}
         <p className="text-xs text-muted">This saves a catalog change and starts a site deployment. It can take a few minutes to appear publicly.</p>

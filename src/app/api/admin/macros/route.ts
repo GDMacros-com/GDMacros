@@ -5,9 +5,10 @@ import { isPublisherConfigured } from "@/lib/github/config";
 import { createLevelRelease, getReleaseByTag, uploadMacroAsset, sha256Hex } from "@/lib/github/releases";
 import { assetBaseName, currentReleaseTagFor } from "@/lib/publish/assetName";
 import { editCatalog, type EditorFields } from "@/lib/catalog-editor";
-import { macroFileExtension } from "@/lib/types";
+import { macroFileExtension, type LevelInput } from "@/lib/types";
 import { MAX_FILE_BYTES, validateFile } from "@/lib/submissions";
 import { checkReplay } from "@/lib/replay";
+import { deleteUnreferencedMacroAsset, macroRemovalCommitMessage, resolveRemovedMacroAsset } from "@/lib/github/macro-removal";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -73,13 +74,25 @@ export async function POST(request: NextRequest) {
       return bad(400, "The replacement file is empty.");
     }
     if (updated === current.text) return NextResponse.json({ unchanged:true });
-    // Roles can be revoked while a replacement uploads. Recheck before committing.
+    const removedAsset = operation === "remove"
+      ? await resolveRemovedMacroAsset((JSON.parse(current.text) as LevelInput[])[levelIndex].macros![macroIndex].downloadLink, updated)
+      : null;
+    // Roles can be revoked during GitHub calls. Recheck before committing.
     if (!(await isCurrentUserAdmin())) return bad(403, "Your admin access changed. The catalog was not updated.");
     const result = await commitCatalog(updated, current.sha,
-      `${operation === "remove" ? "Remove" : "Update"} macro through admin catalog editor`);
-    return NextResponse.json({ commitSha: result.commitSha });
+      removedAsset === null ? "Update macro through admin catalog editor" : macroRemovalCommitMessage(removedAsset));
+    if (typeof removedAsset !== "number") {
+      return NextResponse.json({ commitSha: result.commitSha, assetCleanup: removedAsset });
+    }
+    try {
+      const assetCleanup = await deleteUnreferencedMacroAsset(removedAsset);
+      return NextResponse.json({ commitSha: result.commitSha, assetCleanup });
+    } catch (error) {
+      console.error("[macro-assets] GitHub cleanup pending", removedAsset, error);
+      return NextResponse.json({ commitSha: result.commitSha, assetCleanup: "pending" });
+    }
   } catch (error) {
     if (isConcurrencyConflict(error)) return bad(409, "Another catalog change was saved first. Reload and review again.");
-    return bad(502, "GitHub could not confirm this change. Reload the catalog before retrying; it may already have saved. Replacement uploads are retained for safe retries.");
+    return bad(502, "GitHub could not confirm this change. Reload the catalog before retrying; it may already have saved.");
   }
 }

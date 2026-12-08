@@ -14,7 +14,7 @@ import { AuthField, FormError, SubmitButton } from "./fields";
  * by the time anyone sees this, so a failure here costs nothing and can be
  * retried without touching the auth flow.
  */
-export default function ChooseUsernameForm() {
+export default function ChooseUsernameForm({ returnTo }: { returnTo?: string }) {
   const router = useRouter();
   const [username, setUsername] = useState("");
   const [fieldError, setFieldError] = useState<string | null>(null);
@@ -61,6 +61,11 @@ export default function ChooseUsernameForm() {
       } else {
         setFormError(message);
       }
+      return;
+    }
+
+    if (returnTo) {
+      window.location.replace(returnTo);
       return;
     }
 

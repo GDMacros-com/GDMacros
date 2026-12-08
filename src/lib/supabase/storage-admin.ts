@@ -21,7 +21,7 @@ import { SUPABASE_URL } from "./config";
  *     client component fails the BUILD rather than leaking at runtime.
  *   * The key comes from SUPABASE_SECRET_KEY, which has no NEXT_PUBLIC_ prefix,
  *     so Next will not inline it into any browser bundle.
- *   * The raw client is never exported. Only the three narrow operations below
+ *   * The raw client is never exported. Only narrow operations below
  *     leave this file, and each one is confined to this one bucket.
  *   * It is used for STORAGE ONLY. Every database write still goes through the
  *     user's own session and RLS, so this never becomes a general purpose
@@ -31,6 +31,7 @@ import { SUPABASE_URL } from "./config";
  */
 
 const BUCKET = "macro-submissions";
+const APPROVALS = "public-mod-approvals";
 
 /** Server-only. Absent in the browser, and absent from every client bundle. */
 const SECRET_KEY = process.env.SUPABASE_SECRET_KEY ?? "";
@@ -65,8 +66,52 @@ function adminClient() {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+function approvalName(id: string) {
+  if (!/^[a-f0-9]{64}$/.test(id)) throw new Error("Invalid approval ID");
+  return `${APPROVALS}/${id}`;
+}
+
+/** Keep the first approval during refreshes or approvals from multiple tabs. */
+export async function savePublicModApproval(id: string, code: string): Promise<boolean> {
+  const { error } = await adminClient().storage.from(BUCKET)
+    .upload(approvalName(id), new TextEncoder().encode(code), {
+      contentType: "application/octet-stream", upsert: false,
+    });
+  return !error || error.status === 409 || ["409", "Duplicate", "ResourceAlreadyExists"].includes(error.statusCode ?? "");
+}
+
+export async function readPublicModApproval(id: string): Promise<string | null> {
+  const { data, error } = await adminClient().storage.from(BUCKET).download(approvalName(id));
+  if (error?.status === 404 || ["404", "NoSuchKey"].includes(error?.statusCode ?? "")) return null;
+  if (error && "code" in error && error.code === "NoSuchKey") return null;
+  if (error || !data || data.size > 6000) throw new Error("Could not read the public mod approval");
+  return data.text();
+}
+
+/** Approval files sit outside submission paths. Clear expired approvals in the existing nightly job. */
+export async function purgePublicModApprovals(): Promise<number> {
+  if (!isStorageAdminConfigured) return 0;
+  const bucket = adminClient().storage.from(BUCKET);
+  const cutoff = Date.now() - 60 * 60_000;
+  let count = 0;
+  for (let batch = 0; batch < 5; batch++) {
+    const { data, error } = await bucket.list(APPROVALS, {
+      sortBy: { column: "created_at", order: "asc" }, limit: 100,
+    });
+    if (error || !data) throw new Error("Could not list old public mod approvals");
+    const paths = data.filter(file => /^[a-f0-9]{64}$/.test(file.name) && Date.parse(file.created_at ?? "") < cutoff)
+      .map(file => approvalName(file.name));
+    if (!paths.length) break;
+    const removed = await bucket.remove(paths);
+    if (removed.error) throw new Error("Could not delete old public mod approvals");
+    count += paths.length;
+    if (data.length < 100) break;
+  }
+  return count;
+}
+
 /**
- * The one path shape allowed in this bucket, matching the generated
+ * The one path shape allowed for replays, matching the generated
  * `storage_path` column on public.submissions:
  *
  *   {user_id}/{submission_id}.gdr2

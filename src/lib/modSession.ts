@@ -9,7 +9,7 @@ export const modSessionConfigured = isSupabaseConfigured && Boolean(process.env.
 const options = { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false };
 
 type Grant = { access: string; until: number; challenge?: string };
-type Purpose = "pair" | "session" | "public-upload";
+type Purpose = "pair" | "session" | "public-upload" | "public-connect";
 
 function key(purpose: string) {
   return createHmac("sha256", process.env.SUPABASE_SECRET_KEY ?? "")
@@ -41,8 +41,24 @@ export function createPairCode(access: string, expiresAt: number, challenge: str
   return seal({ access, challenge, until: Math.min(expiresAt * 1000, Date.now() + 5 * 60_000) }, "pair");
 }
 
-export function createPublicUploadCode(access: string, expiresAt: number, challenge: string) {
-  return seal({ access, challenge, until: Math.min(expiresAt * 1000, Date.now() + 5 * 60_000) }, "public-upload");
+export const publicConnectSeconds = 600;
+export const publicConnectCookie = "gdm-public-connect";
+
+export function createPublicConnectTicket(challenge: string) {
+  return seal({ access: challenge, until: Date.now() + publicConnectSeconds * 1000 }, "public-connect");
+}
+
+export function readPublicConnectTicket(ticket: string) {
+  const grant = open(ticket, "public-connect");
+  return grant && DEVICE_HASH.test(grant.access) ? { challenge: grant.access, until: grant.until } : null;
+}
+
+export function publicConnectPath(ticket: string) {
+  return readPublicConnectTicket(ticket) ? "/submit/mod-connect?ticket=" + ticket : null;
+}
+
+export function createPublicUploadCode(access: string, expiresAt: number, challenge: string, minutes = 5) {
+  return seal({ access, challenge, until: Math.min(expiresAt * 1000, Date.now() + minutes * 60_000) }, "public-upload");
 }
 
 export async function authorizePublicUpload(request: Request) {

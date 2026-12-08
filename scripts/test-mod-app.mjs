@@ -337,4 +337,120 @@ await check('mod uploads use authoritative level and replay data and clean stora
   assert.deepEqual(effects, ['lookup', 'save', 'create_submission', 'remove']);
 });
 
+await check('a regular website account can approve a public connection and only its game retrieves it', async () => {
+  const { NextRequest, NextResponse } = require('next/server');
+  const site = 'https://www.gdmacros.com';
+  const user = { id: 'public-user' };
+  const now = Date.now();
+  let time = now;
+  const clock = class extends Date { static now() { return time; } };
+  const sessions = load('src/lib/modSession.ts', {
+    '@supabase/supabase-js': { createClient: () => ({ auth: { getUser: async access => {
+      assert.equal(access, 'user-access');
+      return { data: { user }, error: null };
+    } } }) },
+    '@/lib/supabase/config': {
+      isSupabaseConfigured: true, SUPABASE_URL: 'https://db.example.test', SUPABASE_PUBLISHABLE_KEY: 'public',
+    },
+  }, { Buffer, Date: clock, process: { env: { SUPABASE_SECRET_KEY: 'test-secret' } } });
+
+  let signedIn = false;
+  let profile = false;
+  let storageFails = false;
+  let reads = 0;
+  let writes = 0;
+  const approvals = new Map();
+  const storage = {
+    readPublicModApproval: async id => { reads++; return approvals.get(id) ?? null; },
+    savePublicModApproval: async (id, code) => {
+      writes++;
+      if (storageFails) return false;
+      if (!approvals.has(id)) approvals.set(id, code);
+      return true;
+    },
+  };
+  const mocks = {
+    '@/lib/modSession': sessions,
+    '@/lib/rateLimit': { rateLimit: () => ({ ok: true }) },
+    '@/lib/supabase/storage-admin': storage,
+    '@/lib/site': { site: { url: site } },
+    '@/lib/supabase/server': { createClient: async () => ({
+      auth: {
+        getUser: async () => ({ data: { user: signedIn ? user : null }, error: null }),
+        getSession: async () => ({
+          data: { session: { user, access_token: 'user-access', expires_at: Math.floor(now / 1000) + 3600 } },
+        }),
+      },
+      from: table => {
+        assert.equal(table, 'profiles');
+        return { select: () => ({ eq: () => ({ maybeSingle: async () => ({
+          data: profile ? { id: user.id } : null, error: null,
+        }) }) }) };
+      },
+    }) },
+    'next/server': { NextResponse },
+  };
+  const connectApi = load('src/app/api/public-mod/connect/route.ts', mocks, { Response });
+  const pairing = load('src/app/submit/mod-connect/route.ts', mocks, { Date: clock, URLSearchParams });
+  const verifier = 'a'.repeat(64);
+  const challenge = createHash('sha256').update(verifier).digest('hex');
+  const game = body => connectApi.POST(new Request(site + '/api/public-mod/connect', {
+    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
+  }));
+  const issued = await game({ challenge });
+  assert.equal(issued.status, 201);
+  const { ticket, expiresIn } = await issued.json();
+  assert.equal(expiresIn, 600);
+  assert.equal((await game({ ticket, verifier: 'b'.repeat(64) })).status, 403);
+  assert.equal(reads, 0);
+  assert.equal((await game({ ticket, verifier })).status, 202);
+
+  const url = site + '/submit/mod-connect?ticket=' + ticket;
+  const privateCookie = sessions.publicConnectCookie + '=' + ticket;
+  const browse = () => pairing.GET(new NextRequest(url));
+  const approve = (origin = site, cookie = privateCookie) => pairing.POST(new NextRequest(url, {
+    method: 'POST',
+    headers: { origin, cookie, 'sec-fetch-site': 'same-origin', 'content-type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ ticket }),
+  }));
+  const login = await browse();
+  assert.match(login.headers.get('location'), /^\/login\?next=/);
+  assert.match(login.headers.get('set-cookie'), /HttpOnly/i);
+  signedIn = true;
+  assert.equal((await browse()).headers.get('location'), '/welcome');
+  assert.equal((await approve()).headers.get('location'), '/welcome');
+
+  profile = true;
+  const page = await browse();
+  const prompt = await page.text();
+  assert.match(prompt, /Connect to Geometry Dash/);
+  assert.doesNotMatch(prompt, /textarea|clipboard/);
+  assert.equal((await approve('https://unrelated.example')).status, 403);
+  assert.equal((await approve(site, '')).status, 303);
+  assert.equal(writes, 0);
+  storageFails = true;
+  assert.equal((await approve()).status, 503);
+  assert.equal((await game({ ticket, verifier })).status, 202);
+  storageFails = false;
+  const approved = await approve();
+  assert.equal(approved.status, 200);
+  assert.match(await approved.text(), /Return to Geometry Dash/);
+  assert.match(approved.headers.get('set-cookie'), /Max-Age=0/i);
+  const retrieved = await game({ ticket, verifier });
+  assert.equal(retrieved.status, 200);
+  assert.equal(retrieved.headers.get('cache-control'), 'no-store');
+  const { code } = await retrieved.json();
+  assert.equal((await sessions.authorizePublicUpload(new Request(site + '/api/submissions', {
+    headers: { authorization: 'Bearer ' + code, 'x-gdmacros-verifier': verifier },
+  }))).user.id, user.id);
+  assert.equal(await sessions.exchangePairCode(code, verifier), null);
+
+  const another = await (await game({ challenge })).json();
+  assert.notEqual(another.ticket, ticket);
+  assert.equal((await game({ ticket: another.ticket, verifier })).status, 202);
+  time += 601_000;
+  assert.equal((await game({ ticket, verifier })).status, 410);
+  assert.equal((await browse()).status, 410);
+});
+
 console.log(`${checks} application permission scenarios passed`);

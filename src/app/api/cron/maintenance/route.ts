@@ -1,4 +1,5 @@
 import { drainMacroAnnouncements } from "@/lib/publish/announcement";
+import { retryRecentMacroAssetRemovals } from "@/lib/github/macro-removal";
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { drainResultEmailQueue } from "@/lib/email/resultQueue";
@@ -85,12 +86,16 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
 
-  const [emails, supportEmails, purgedTickets, macroAnnouncements, trialModLogs, purgedModApprovals] = await Promise.all([
+  const [emails, supportEmails, purgedTickets, macroAnnouncements, trialModLogs, macroAssetRemovals, purgedModApprovals] = await Promise.all([
     drainResultEmailQueue(),
     drainSupportTicketEmailQueue(),
     purgeExpiredSupportTickets(),
     drainMacroAnnouncements(),
     drainTrialModLogs(),
+    retryRecentMacroAssetRemovals().catch(() => {
+      console.error("[cron:maintenance] could not retry macro asset removals");
+      return null;
+    }),
     purgePublicModApprovals().catch(() => {
       console.error("[cron:maintenance] could not purge expired public mod approvals");
       return null;
@@ -117,6 +122,7 @@ export async function GET(request: NextRequest) {
     macroAnnouncements,
     trialModLogs,
     purgedModApprovals,
+    macroAssetRemovals,
   };
 
   console.log(`[cron:maintenance] ${JSON.stringify(summary)}`);

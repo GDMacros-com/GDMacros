@@ -27,9 +27,17 @@ export interface CatalogFile {
  * copy bundled into the running deployment is a snapshot from build time and
  * will be stale the moment anybody else publishes.
  */
-export async function getCatalogFile(ref = PRODUCTION_BRANCH): Promise<CatalogFile> {
+export function getCatalogFile(ref = PRODUCTION_BRANCH): Promise<CatalogFile> {
+  return readCatalogFile(CATALOG_PATH, ref);
+}
+
+export function getLegacyCatalogFile(): Promise<CatalogFile> {
+  return readCatalogFile("data/macros-2.2081.json", PRODUCTION_BRANCH);
+}
+
+async function readCatalogFile(path: string, ref: string): Promise<CatalogFile> {
   const res = await ghFetch<{ content?: string; encoding?: string; sha?: string }>({
-    url: `${REPO_BASE}/contents/${CATALOG_PATH}?ref=${encodeURIComponent(ref)}`,
+    url: `${REPO_BASE}/contents/${path}?ref=${encodeURIComponent(ref)}`,
   });
 
   const body = res.data;

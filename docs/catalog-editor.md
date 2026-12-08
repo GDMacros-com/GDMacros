@@ -18,7 +18,7 @@ Changing unrelated metadata or replacing a file preserves the previous tested da
 
 Replacement files use the same 2 MB limit and replay format checks as submissions. They receive content-addressed asset names in the existing downloads repository; the catalog points to the new URL. A failed commit can leave an uploaded asset available for retry. Old files are not deleted or overwritten. A direct HTTPS download URL can also be edited without uploading.
 
-**Remove from catalog** removes only the selected recording. If it is the last one on a level, the level page disappears after deployment. Existing release assets, public copies and Git history remain; this is not an erasure tool. Revert the relevant catalog commit through a reviewed GitHub change if an edit must be undone, then redeploy.
+**Remove macro** removes the selected recording. If it is the last one on a level, the level page disappears after deployment. The editor deletes the matching file from the current GDMacros GitHub release after the catalog commit, provided neither catalog still references it. The daily maintenance job retries file cleanup for removals from the past seven days. Restoring a deleted recording also requires uploading its file again.
 
 ## Permission and concurrency design
 

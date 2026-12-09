@@ -712,5 +712,22 @@
         "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-150836955/Delfonox-Slovakia-BAD-PIGGIES-Eclipse.gdr2"
       }
     ]
+  },
+  {
+    "name": "BuffBath",
+    "creator": "CortexGD",
+    "levelId": "28281101",
+    "video": "https://www.youtube.com/watch?v=mpNbxO6InPw",
+    "addedAt": "2026-12-09",
+    "macros": [
+      {
+        "author": "chesszdc",
+        "recorder": "Mega Hack",
+        "fps": 240,
+        "testedAt": "2026-12-09",
+        "downloadType": "GitHub",
+        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-28281101/chesszdc-BuffBath-Mega-Hack.gdr2"
+      }
+    ]
   }
 ]

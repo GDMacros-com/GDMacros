@@ -9,11 +9,10 @@ import installFromFile from "./images/install-from-file.png";
 import modFile from "./images/mod-file.png";
 import restartNow from "./images/restart-now.png";
 
-const latestRelease = "https://github.com/GDMacros-com/GDMacros-mod/releases/latest";
 const downloads = [
-  { platform: "Windows", file: "gdmacros.public.geode" },
-  { platform: "Android", file: "gdmacros.public-android.geode" },
-  { platform: "iOS", file: "gdmacros.public-ios.geode" },
+  { platform: "Windows", repository: "GDMMod-Windows", file: "gdmacros.public.geode" },
+  { platform: "Android", repository: "GDMMod-Android", file: "gdmacros.public-android.geode" },
+  { platform: "iOS", repository: "GDMMod-IOS", file: "gdmacros.public-ios.geode" },
 ];
 
 const steps = [
@@ -35,21 +34,29 @@ export default function ModDownload() {
   return (
     <>
       <div className="mt-6 grid max-w-xl gap-3 sm:grid-cols-3">
-        {downloads.map(({ platform, file }) => (
-          <a
-            key={platform}
-            href={`${latestRelease}/download/${file}`}
-            onClick={() => setShowGuide(true)}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-accent-hover"
-          >
-            <DownloadIcon aria-hidden="true" className="h-4 w-4" />
-            Download for {platform}
-          </a>
-        ))}
+        {downloads.map(({ platform, repository, file }) => {
+          const releaseUrl = `https://github.com/GDMacros-com/${repository}/releases/latest`;
+          return (
+            <div key={platform} className="flex flex-col items-stretch gap-2 text-center">
+              <a
+                href={`${releaseUrl}/download/${file}`}
+                onClick={() => setShowGuide(true)}
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-accent-hover"
+              >
+                <DownloadIcon aria-hidden="true" className="h-4 w-4" />
+                Download for {platform}
+              </a>
+              <a
+                href={releaseUrl}
+                aria-label={`View ${platform} release on GitHub`}
+                className="text-sm font-medium text-accent-soft hover:underline"
+              >
+                View release
+              </a>
+            </div>
+          );
+        })}
       </div>
-      <a href={latestRelease} className="mt-3 inline-block text-sm font-medium text-accent-soft hover:underline">
-        View release on GitHub
-      </a>
 
       {showGuide && (
         <section className="mt-9" aria-labelledby="installation-guide">

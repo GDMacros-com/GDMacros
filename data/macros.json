@@ -386,6 +386,14 @@
         "testedAt": "2026-12-01",
         "downloadType": "GitHub",
         "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-23262780/ProtogenVoxi-Sakupen-Hell-Mega-Hack.gdr2"
+      },
+      {
+        "author": "dougiGD",
+        "recorder": "Eclipse",
+        "fps": 240,
+        "testedAt": "2026-12-14",
+        "downloadType": "GitHub",
+        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-23262780/dougiGD-Sakupen-Hell-Eclipse.gdr2"
       }
     ]
   },
@@ -1041,6 +1049,56 @@
         "testedAt": "2026-12-14",
         "downloadType": "GitHub",
         "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-146245887/Delfonox-Slovakia-MYB-Eclipse.gdr2"
+      }
+    ]
+  },
+  {
+    "name": "Zodiac",
+    "creator": "BIANOX",
+    "levelId": "52374843",
+    "video": "https://www.youtube.com/watch?v=Si0aV7WkzpA",
+    "addedAt": "2026-12-14",
+    "macros": [
+      {
+        "author": "NKPham",
+        "recorder": "Mega Hack",
+        "fps": 240,
+        "testedAt": "2026-12-14",
+        "downloadType": "GitHub",
+        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-52374843/NKPham-Zodiac-Mega-Hack.gdr2"
+      }
+    ]
+  },
+  {
+    "name": "Subsuming Vortex",
+    "creator": "Cursed",
+    "levelId": "127997391",
+    "video": "https://www.youtube.com/watch?v=0eYG1ogJpIQ",
+    "addedAt": "2026-12-14",
+    "macros": [
+      {
+        "author": "NKPham",
+        "recorder": "Mega Hack",
+        "fps": 240,
+        "testedAt": "2026-12-14",
+        "downloadType": "GitHub",
+        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-127997391/NKPham-Subsuming-Vortex-Mega-Hack.gdr2"
+      }
+    ]
+  },
+  {
+    "name": "Speed Racer",
+    "creator": "ZenthicAlpha",
+    "levelId": "3543219",
+    "addedAt": "2026-12-14",
+    "macros": [
+      {
+        "author": "The god player",
+        "recorder": "Mega Hack",
+        "fps": 240,
+        "testedAt": "2026-12-14",
+        "downloadType": "GitHub",
+        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-3543219/The-god-player-Speed-Racer-Mega-Hack.gdr2"
       }
     ]
   }

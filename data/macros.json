@@ -13,6 +13,14 @@
         "testedAt": "2026-11-25",
         "downloadType": "GitHub",
         "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-10565740/gamerkal2014gd-Bloodbath-Mega-Hack.gdr2"
+      },
+      {
+        "author": "dougiGD",
+        "recorder": "Eclipse",
+        "fps": 240,
+        "testedAt": "2026-12-14",
+        "downloadType": "GitHub",
+        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-10565740/dougiGD-Bloodbath-Eclipse.gdr2"
       }
     ]
   },
@@ -403,6 +411,14 @@
         "testedAt": "2026-12-01",
         "downloadType": "GitHub",
         "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-4284013/straves-Nine-Circles-Eclipse.gdr2"
+      },
+      {
+        "author": "Mistheking",
+        "recorder": "Eclipse",
+        "fps": 60,
+        "testedAt": "2026-12-14",
+        "downloadType": "GitHub",
+        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-4284013/Mistheking-Nine-Circles-Eclipse.gdr2"
       }
     ],
     "slug": "nine-circles",

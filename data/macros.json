@@ -217,6 +217,14 @@
         "testedAt": "2026-11-30",
         "downloadType": "GitHub",
         "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-61079355/NKPham-Acu-Mega-Hack.gdr2"
+      },
+      {
+        "author": "itsagelaaaa",
+        "recorder": "Eclipse",
+        "fps": 60,
+        "testedAt": "2026-12-14",
+        "downloadType": "GitHub",
+        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-61079355/itsagelaaaa-Acu-Eclipse.gdr2"
       }
     ]
   },
@@ -744,6 +752,294 @@
         "testedAt": "2026-12-10",
         "downloadType": "GitHub",
         "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-152421515/ChesszDC-Fiberglass-Mega-Hack.gdr2"
+      }
+    ]
+  },
+  {
+    "name": "Bloodbath Z",
+    "creator": "Zyzyx",
+    "levelId": "21761387",
+    "video": "https://www.youtube.com/watch?v=L60crdA1hrc",
+    "addedAt": "2026-12-14",
+    "macros": [
+      {
+        "author": "dougiGD",
+        "recorder": "Eclipse",
+        "fps": 240,
+        "testedAt": "2026-12-14",
+        "downloadType": "GitHub",
+        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-21761387/dougiGD-Bloodbath-Z-Eclipse.gdr2"
+      }
+    ]
+  },
+  {
+    "name": "A Deadlocked Full",
+    "creator": "Kyezy",
+    "levelId": "147553681",
+    "video": "https://www.youtube.com/watch?v=oNi5d-XLnmA",
+    "addedAt": "2026-12-14",
+    "macros": [
+      {
+        "author": "Space Pheonix",
+        "recorder": "Eclipse",
+        "fps": 240,
+        "testedAt": "2026-12-14",
+        "downloadType": "GitHub",
+        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-147553681/Space-Pheonix-A-Deadlocked-Full-Eclipse.gdr2"
+      }
+    ]
+  },
+  {
+    "name": "Explorers",
+    "creator": "MathisCreator",
+    "levelId": "104138684",
+    "video": "https://www.youtube.com/watch?v=UPQARjVWB34",
+    "addedAt": "2026-12-14",
+    "macros": [
+      {
+        "author": "Space Pheonix",
+        "recorder": "Eclipse",
+        "fps": 240,
+        "testedAt": "2026-12-14",
+        "downloadType": "GitHub",
+        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-104138684/Space-Pheonix-Explorers-Eclipse.gdr2"
+      }
+    ]
+  },
+  {
+    "name": "Future Funk",
+    "creator": "JonathanGD",
+    "levelId": "44062068",
+    "video": "https://www.youtube.com/watch?v=LUORMA2NvmM",
+    "addedAt": "2026-12-14",
+    "macros": [
+      {
+        "author": "straves",
+        "recorder": "Eclipse",
+        "fps": 240,
+        "testedAt": "2026-12-14",
+        "downloadType": "GitHub",
+        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-44062068/straves-Future-Funk-Eclipse.gdr2"
+      }
+    ]
+  },
+  {
+    "name": "Slaughterhouse",
+    "creator": "IcEDCave",
+    "levelId": "27690100",
+    "video": "https://www.youtube.com/watch?v=7W5bZJY2IPI",
+    "addedAt": "2026-12-14",
+    "macros": [
+      {
+        "author": "straves",
+        "recorder": "Eclipse",
+        "fps": 240,
+        "testedAt": "2026-12-14",
+        "downloadType": "GitHub",
+        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-27690100/straves-Slaughterhouse-Eclipse.gdr2"
+      }
+    ]
+  },
+  {
+    "name": "Problematic",
+    "creator": "Dhafin",
+    "levelId": "7116121",
+    "video": "https://www.youtube.com/watch?v=YOAftabQ9kc",
+    "addedAt": "2026-12-14",
+    "macros": [
+      {
+        "author": "Delfonox Slovakia",
+        "recorder": "Eclipse",
+        "fps": 60,
+        "testedAt": "2026-12-14",
+        "downloadType": "GitHub",
+        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-7116121/Delfonox-Slovakia-Problematic-Eclipse.gdr2"
+      }
+    ]
+  },
+  {
+    "name": "Ultra violence",
+    "creator": "Xender Game",
+    "levelId": "60887211",
+    "video": "https://www.youtube.com/watch?v=tL2X3Fy0BUQ",
+    "addedAt": "2026-12-14",
+    "macros": [
+      {
+        "author": "Delfonox Slovakia",
+        "recorder": "Eclipse",
+        "fps": 60,
+        "testedAt": "2026-12-14",
+        "downloadType": "GitHub",
+        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-60887211/Delfonox-Slovakia-Ultra-violence-Eclipse.gdr2"
+      }
+    ]
+  },
+  {
+    "name": "Cataclysm",
+    "creator": "Ggb0y",
+    "levelId": "3979721",
+    "video": "https://www.youtube.com/watch?v=J90L73YOR3k",
+    "addedAt": "2026-12-14",
+    "macros": [
+      {
+        "author": "Yoda50",
+        "recorder": "Eclipse",
+        "fps": 60,
+        "testedAt": "2026-12-14",
+        "downloadType": "GitHub",
+        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-3979721/Yoda50-Cataclysm-Eclipse.gdr2"
+      }
+    ]
+  },
+  {
+    "name": "altoument",
+    "creator": "OGTwitchy1real",
+    "levelId": "144688783",
+    "video": "https://www.youtube.com/watch?v=tJrC_FWMckE",
+    "addedAt": "2026-12-14",
+    "macros": [
+      {
+        "author": "mqcrogd",
+        "recorder": "Eclipse",
+        "fps": 60,
+        "testedAt": "2026-12-14",
+        "downloadType": "GitHub",
+        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-144688783/mqcrogd-altoument-Eclipse.gdr2"
+      }
+    ]
+  },
+  {
+    "name": "Rainbow Road",
+    "creator": "Elvii",
+    "levelId": "66439169",
+    "video": "https://www.youtube.com/watch?v=O1xWQvc-7rc",
+    "addedAt": "2026-12-14",
+    "macros": [
+      {
+        "author": "delfonoxslovaki",
+        "recorder": "Eclipse",
+        "fps": 240,
+        "testedAt": "2026-12-14",
+        "downloadType": "GitHub",
+        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-66439169/delfonoxslovaki-Rainbow-Road-Eclipse.gdr2"
+      }
+    ]
+  },
+  {
+    "name": "Death Corridor",
+    "creator": "KaotikJumper",
+    "levelId": "10314379",
+    "video": "https://www.youtube.com/watch?v=83JEi5WcmfU",
+    "addedAt": "2026-12-14",
+    "macros": [
+      {
+        "author": "mqcrogd",
+        "recorder": "Eclipse",
+        "fps": 238,
+        "testedAt": "2026-12-14",
+        "downloadType": "GitHub",
+        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-10314379/mqcrogd-Death-Corridor-Eclipse.gdr2"
+      }
+    ]
+  },
+  {
+    "name": "AfterCataBath",
+    "creator": "ahye0nn",
+    "levelId": "33844959",
+    "video": "https://www.youtube.com/watch?v=TchxHn1nm4g",
+    "addedAt": "2026-12-14",
+    "macros": [
+      {
+        "author": "straves",
+        "recorder": "Eclipse",
+        "fps": 240,
+        "testedAt": "2026-12-14",
+        "downloadType": "GitHub",
+        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-33844959/straves-AfterCataBath-Eclipse.gdr2"
+      }
+    ]
+  },
+  {
+    "name": "Wavetrip",
+    "creator": "BombCraft2010",
+    "levelId": "118697760",
+    "addedAt": "2026-12-14",
+    "macros": [
+      {
+        "author": "chesszdc",
+        "recorder": "Mega Hack",
+        "fps": 240,
+        "testedAt": "2026-12-14",
+        "downloadType": "GitHub",
+        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-118697760/chesszdc-Wavetrip-Mega-Hack.gdr2"
+      }
+    ]
+  },
+  {
+    "name": "Game Over",
+    "creator": "Optation",
+    "levelId": "114703942",
+    "video": "https://www.youtube.com/watch?v=2owSYeD2y-0",
+    "addedAt": "2026-12-14",
+    "macros": [
+      {
+        "author": "Delfonox Slovakia",
+        "recorder": "Eclipse",
+        "fps": 60,
+        "testedAt": "2026-12-14",
+        "downloadType": "GitHub",
+        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-114703942/Delfonox-Slovakia-Game-Over-Eclipse.gdr2"
+      }
+    ]
+  },
+  {
+    "name": "Astral Divinity",
+    "creator": "Knobbelboy",
+    "levelId": "58811846",
+    "video": "https://www.youtube.com/watch?v=Wt76QZqF-os",
+    "addedAt": "2026-12-14",
+    "macros": [
+      {
+        "author": "Delfonox Slovakia",
+        "recorder": "Eclipse",
+        "fps": 60,
+        "testedAt": "2026-12-14",
+        "downloadType": "GitHub",
+        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-58811846/Delfonox-Slovakia-Astral-Divinity-Eclipse.gdr2"
+      }
+    ]
+  },
+  {
+    "name": "Heave Ho",
+    "creator": "Magpipe",
+    "levelId": "115867730",
+    "video": "https://www.youtube.com/watch?v=9lbONiMe-3s",
+    "addedAt": "2026-12-14",
+    "macros": [
+      {
+        "author": "Delfonox Slovakia",
+        "recorder": "Eclipse",
+        "fps": 60,
+        "testedAt": "2026-12-14",
+        "downloadType": "GitHub",
+        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-115867730/Delfonox-Slovakia-Heave-Ho-Eclipse.gdr2"
+      }
+    ]
+  },
+  {
+    "name": "MYB",
+    "creator": "ImNotNuub",
+    "levelId": "146245887",
+    "video": "https://www.youtube.com/watch?v=Ej66aLeu-nA",
+    "addedAt": "2026-12-14",
+    "macros": [
+      {
+        "author": "Delfonox Slovakia",
+        "recorder": "Eclipse",
+        "fps": 60,
+        "testedAt": "2026-12-14",
+        "downloadType": "GitHub",
+        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-146245887/Delfonox-Slovakia-MYB-Eclipse.gdr2"
       }
     ]
   }

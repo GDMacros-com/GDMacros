@@ -5085,6 +5085,7 @@
     "name": "Deimos",
     "creator": "EndLevel",
     "levelId": "52955167",
+    "slug": "deimos-endlevel",
     "addedAt": "2026-12-15",
     "macros": [
       {

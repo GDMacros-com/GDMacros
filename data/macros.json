@@ -1316,23 +1316,6 @@
     ]
   },
   {
-    "name": "Society",
-    "creator": "Neomarbilan",
-    "levelId": "127323087",
-    "video": "https://www.youtube.com/watch?v=omG1VuyA92w",
-    "addedAt": "2026-12-14",
-    "macros": [
-      {
-        "author": "Kalon GD",
-        "recorder": "Mega Hack",
-        "fps": 240,
-        "testedAt": "2026-12-14",
-        "downloadType": "GitHub",
-        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-127323087/Kalon-GD-Society-Mega-Hack.gdr2"
-      }
-    ]
-  },
-  {
     "name": "Yatagarasu",
     "creator": "TrusTa",
     "levelId": "28220417",

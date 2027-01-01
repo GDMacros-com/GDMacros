@@ -241,6 +241,30 @@
         "testedAt": "2026-11-30",
         "downloadType": "GitHub",
         "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-149992717/NKPham-GRIEF-Mega-Hack.gdr2"
+      },
+      {
+        "author": "batman69018",
+        "recorder": "Mega Hack",
+        "fps": 240,
+        "testedAt": "2027-01-01",
+        "downloadType": "GitHub",
+        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-149992717/batman69018-GRIEF-Mega-Hack.gdr2"
+      },
+      {
+        "author": "V3LTRYX",
+        "recorder": "Eclipse",
+        "fps": 240,
+        "testedAt": "2027-01-01",
+        "downloadType": "GitHub",
+        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-149992717/V3LTRYX-GRIEF-Eclipse.gdr2"
+      },
+      {
+        "author": "lampochkin2000",
+        "recorder": "Eclipse",
+        "fps": 240,
+        "testedAt": "2027-01-01",
+        "downloadType": "GitHub",
+        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-149992717/lampochkin2000-GRIEF-Eclipse.gdr2"
       }
     ]
   },
@@ -283,6 +307,14 @@
         "testedAt": "2026-12-24",
         "downloadType": "GitHub",
         "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-86407629/Shovzoink-Tidal-Wave-Eclipse.gdr2"
+      },
+      {
+        "author": "falconpolary",
+        "recorder": "Eclipse",
+        "fps": 240,
+        "testedAt": "2027-01-01",
+        "downloadType": "GitHub",
+        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-86407629/falconpolary-Tidal-Wave-Eclipse.gdr2"
       }
     ]
   },
@@ -714,6 +746,22 @@
         "testedAt": "2026-12-05",
         "downloadType": "GitHub",
         "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-60805571/ChesszDC-VSC-Mega-Hack.gdr2"
+      },
+      {
+        "author": "QuadraticIn4D",
+        "recorder": "Eclipse",
+        "fps": 240,
+        "testedAt": "2027-01-01",
+        "downloadType": "GitHub",
+        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-60805571/QuadraticIn4D-VSC-Eclipse.gdr2"
+      },
+      {
+        "author": "VSCee",
+        "recorder": "Eclipse",
+        "fps": 240,
+        "testedAt": "2027-01-01",
+        "downloadType": "GitHub",
+        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-60805571/VSCee-VSC-Eclipse.gdr2"
       }
     ]
   },
@@ -892,6 +940,14 @@
         "testedAt": "2026-12-14",
         "downloadType": "GitHub",
         "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-27690100/straves-Slaughterhouse-Eclipse.gdr2"
+      },
+      {
+        "author": "NotWone (me)",
+        "recorder": "Eclipse",
+        "fps": 240,
+        "testedAt": "2027-01-01",
+        "downloadType": "GitHub",
+        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-27690100/NotWone-me-Slaughterhouse-Eclipse.gdr2"
       }
     ]
   },
@@ -943,6 +999,14 @@
         "testedAt": "2026-12-14",
         "downloadType": "GitHub",
         "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-3979721/Yoda50-Cataclysm-Eclipse.gdr2"
+      },
+      {
+        "author": "NotWone (me)",
+        "recorder": "Eclipse",
+        "fps": 240,
+        "testedAt": "2027-01-01",
+        "downloadType": "GitHub",
+        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-3979721/NotWone-me-Cataclysm-Eclipse.gdr2"
       }
     ]
   },
@@ -1154,6 +1218,14 @@
         "testedAt": "2026-12-14",
         "downloadType": "GitHub",
         "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-127997391/NKPham-Subsuming-Vortex-Mega-Hack.gdr2"
+      },
+      {
+        "author": "NotWone",
+        "recorder": "Eclipse",
+        "fps": 240,
+        "testedAt": "2027-01-01",
+        "downloadType": "GitHub",
+        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-127997391/NotWone-Subsuming-Vortex-Eclipse.gdr2"
       }
     ]
   },
@@ -1289,6 +1361,14 @@
         "testedAt": "2026-12-24",
         "downloadType": "GitHub",
         "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-116174063/FlakeX-Every-End-Eclipse.gdr2"
+      },
+      {
+        "author": "Nexus [GD]",
+        "recorder": "Mega Hack",
+        "fps": 240,
+        "testedAt": "2027-01-01",
+        "downloadType": "GitHub",
+        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-116174063/Nexus-GD-Every-End-Mega-Hack.gdr2"
       }
     ]
   },
@@ -3966,6 +4046,14 @@
         "testedAt": "2026-12-15",
         "downloadType": "GitHub",
         "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-87665224/Kalon-GD-KOCMOC-Mega-Hack.gdr2"
+      },
+      {
+        "author": "NotWone (me)",
+        "recorder": "Eclipse",
+        "fps": 240,
+        "testedAt": "2027-01-01",
+        "downloadType": "GitHub",
+        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-87665224/NotWone-me-KOCMOC-Eclipse.gdr2"
       }
     ]
   },
@@ -5225,6 +5313,14 @@
         "testedAt": "2026-12-15",
         "downloadType": "GitHub",
         "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-120012581/Kalon-GD-Defeated-Circles-Mega-Hack.gdr2"
+      },
+      {
+        "author": "NotWone (me)",
+        "recorder": "Eclipse",
+        "fps": 240,
+        "testedAt": "2027-01-01",
+        "downloadType": "GitHub",
+        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-120012581/NotWone-me-Defeated-Circles-Eclipse.gdr2"
       }
     ]
   },
@@ -6759,6 +6855,14 @@
         "testedAt": "2026-12-24",
         "downloadType": "GitHub",
         "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-4125776/straves-Silent-clubstep-Eclipse.gdr2"
+      },
+      {
+        "author": "Dez9Coco",
+        "recorder": "Mega Hack",
+        "fps": 240,
+        "testedAt": "2027-01-01",
+        "downloadType": "GitHub",
+        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-4125776/Dez9Coco-Silent-clubstep-Mega-Hack.gdr2"
       }
     ]
   },
@@ -6879,6 +6983,14 @@
         "testedAt": "2026-12-24",
         "downloadType": "GitHub",
         "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-102647436/VSCee-Aeternus-Eclipse.gdr2"
+      },
+      {
+        "author": "Salfetkapaga618",
+        "recorder": "Eclipse",
+        "fps": 120,
+        "testedAt": "2027-01-01",
+        "downloadType": "GitHub",
+        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-102647436/Salfetkapaga618-Aeternus-Eclipse.gdr2"
       }
     ]
   },
@@ -7147,6 +7259,286 @@
         "testedAt": "2026-12-24",
         "downloadType": "GitHub",
         "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-154078000/HanaDwOFC-Crazy-Modes-Eclipse.gdr2"
+      }
+    ]
+  },
+  {
+    "name": "SH Kocmoc Unleashed",
+    "creator": "Zunset08",
+    "levelId": "153026172",
+    "video": "https://www.youtube.com/watch?v=_tWtua2d_JY",
+    "addedAt": "2027-01-01",
+    "macros": [
+      {
+        "author": "n3bullaa",
+        "recorder": "Eclipse",
+        "fps": 240,
+        "testedAt": "2027-01-01",
+        "downloadType": "GitHub",
+        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-153026172/n3bullaa-SH-Kocmoc-Unleashed-Eclipse.gdr2"
+      }
+    ]
+  },
+  {
+    "name": "Heliopolis",
+    "creator": "MindCap",
+    "levelId": "136530685",
+    "video": "https://www.youtube.com/watch?v=7yaKGl_2Dsw",
+    "addedAt": "2027-01-01",
+    "macros": [
+      {
+        "author": "V3LTRYX",
+        "recorder": "Eclipse",
+        "fps": 240,
+        "testedAt": "2027-01-01",
+        "downloadType": "GitHub",
+        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-136530685/V3LTRYX-Heliopolis-Eclipse.gdr2"
+      }
+    ]
+  },
+  {
+    "name": "I N J U R Y Challang",
+    "creator": "realsunpr",
+    "levelId": "154915559",
+    "addedAt": "2027-01-01",
+    "macros": [
+      {
+        "author": "RealSunpr",
+        "recorder": "Eclipse",
+        "fps": 480,
+        "testedAt": "2027-01-01",
+        "downloadType": "GitHub",
+        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-154915559/RealSunpr-I-N-J-U-R-Y-Challang-Eclipse.gdr2"
+      }
+    ]
+  },
+  {
+    "name": "Theory of Everything",
+    "creator": "TheEpicSkull",
+    "levelId": "12650872",
+    "video": "https://www.youtube.com/watch?v=4ceXuUhM1O4",
+    "addedAt": "2027-01-01",
+    "macros": [
+      {
+        "author": "Theory Of EVERYTHING 2 FULL COINS",
+        "recorder": "Eclipse",
+        "fps": 240,
+        "testedAt": "2027-01-01",
+        "downloadType": "GitHub",
+        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-12650872/Theory-Of-EVERYTHING-2-FULL-COINS-Theory-of-Everything-Eclipse.gdr2"
+      }
+    ]
+  },
+  {
+    "name": "f r o z e n",
+    "creator": "VendettaGD98",
+    "levelId": "99537845",
+    "addedAt": "2027-01-01",
+    "macros": [
+      {
+        "author": "Zismale",
+        "recorder": "Eclipse",
+        "fps": 240,
+        "testedAt": "2027-01-01",
+        "downloadType": "GitHub",
+        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-99537845/Zismale-f-r-o-z-e-n-Eclipse.gdr2"
+      }
+    ]
+  },
+  {
+    "name": "GREFG",
+    "creator": "ReymundoTK",
+    "levelId": "134430850",
+    "addedAt": "2027-01-01",
+    "macros": [
+      {
+        "author": "straves",
+        "recorder": "Eclipse",
+        "fps": 240,
+        "testedAt": "2027-01-01",
+        "downloadType": "GitHub",
+        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-134430850/straves-GREFG-Eclipse.gdr2"
+      }
+    ]
+  },
+  {
+    "name": "Dash",
+    "creator": "RobsVault",
+    "levelId": "97459478",
+    "addedAt": "2027-01-01",
+    "macros": [
+      {
+        "author": "ProtogenVoxi",
+        "recorder": "Mega Hack",
+        "fps": 240,
+        "testedAt": "2027-01-01",
+        "downloadType": "GitHub",
+        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-97459478/ProtogenVoxi-Dash-Mega-Hack.gdr2"
+      }
+    ]
+  },
+  {
+    "name": "Sol Gryn",
+    "creator": "CloverLeaflets",
+    "levelId": "101751135",
+    "addedAt": "2027-01-01",
+    "macros": [
+      {
+        "author": "NotWone",
+        "recorder": "Eclipse",
+        "fps": 240,
+        "testedAt": "2027-01-01",
+        "downloadType": "GitHub",
+        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-101751135/NotWone-Sol-Gryn-Eclipse.gdr2"
+      }
+    ]
+  },
+  {
+    "name": "The Nightmare",
+    "creator": "Jax",
+    "levelId": "13519",
+    "video": "https://www.youtube.com/watch?v=zacHYGkyutk",
+    "addedAt": "2027-01-01",
+    "macros": [
+      {
+        "author": "jumpcube856",
+        "recorder": "Eclipse",
+        "fps": 240,
+        "testedAt": "2027-01-01",
+        "downloadType": "GitHub",
+        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-13519/jumpcube856-The-Nightmare-Eclipse.gdr2"
+      }
+    ]
+  },
+  {
+    "name": "WHAT",
+    "creator": "Spu7Nix",
+    "levelId": "95174837",
+    "addedAt": "2027-01-01",
+    "macros": [
+      {
+        "author": "ANDDDDYYY",
+        "recorder": "Eclipse",
+        "fps": 240,
+        "testedAt": "2027-01-01",
+        "downloadType": "GitHub",
+        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-95174837/ANDDDDYYY-WHAT-Eclipse.gdr2"
+      }
+    ]
+  },
+  {
+    "name": "SAVE AS",
+    "creator": "PAHC",
+    "levelId": "62757869",
+    "addedAt": "2027-01-01",
+    "macros": [
+      {
+        "author": "ANDDDDYYY",
+        "recorder": "Eclipse",
+        "fps": 240,
+        "testedAt": "2027-01-01",
+        "downloadType": "GitHub",
+        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-62757869/ANDDDDYYY-SAVE-AS-Eclipse.gdr2"
+      }
+    ]
+  },
+  {
+    "name": "unnerfed silent silh",
+    "creator": "davidutzzpro13",
+    "levelId": "134186292",
+    "addedAt": "2027-01-01",
+    "macros": [
+      {
+        "author": "tymcio3000",
+        "recorder": "Silicate",
+        "fps": 240,
+        "testedAt": "2027-01-01",
+        "downloadType": "GitHub",
+        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-134186292/tymcio3000-unnerfed-silent-silh-Silicate.slc"
+      }
+    ]
+  },
+  {
+    "name": "Destroy the Halls",
+    "creator": "Sydorf",
+    "levelId": "129831062",
+    "video": "https://www.youtube.com/watch?v=jerIxzCiuUw",
+    "addedAt": "2027-01-01",
+    "macros": [
+      {
+        "author": "Delfonox Slovakia",
+        "recorder": "Eclipse",
+        "fps": 60,
+        "testedAt": "2027-01-01",
+        "downloadType": "GitHub",
+        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-129831062/Delfonox-Slovakia-Destroy-the-Halls-Eclipse.gdr2"
+      }
+    ]
+  },
+  {
+    "name": "If ReTraY was lvl 93",
+    "creator": "hoopyglue",
+    "levelId": "92338919",
+    "video": "https://www.youtube.com/watch?v=RPxkLKupWdc",
+    "addedAt": "2027-01-01",
+    "macros": [
+      {
+        "author": "SomebodyoneGD",
+        "recorder": "Mega Hack",
+        "fps": 240,
+        "testedAt": "2027-01-01",
+        "downloadType": "GitHub",
+        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-92338919/SomebodyoneGD-If-ReTraY-was-lvl-93-Mega-Hack.gdr2"
+      }
+    ]
+  },
+  {
+    "name": "Carmine Bullet",
+    "creator": "ZymGaming",
+    "levelId": "142419754",
+    "addedAt": "2027-01-01",
+    "macros": [
+      {
+        "author": "tymcio3000",
+        "recorder": "Silicate",
+        "fps": 240,
+        "testedAt": "2027-01-01",
+        "downloadType": "GitHub",
+        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-142419754/tymcio3000-Carmine-Bullet-Silicate.slc"
+      }
+    ]
+  },
+  {
+    "name": "Tax Evasion",
+    "creator": "043",
+    "levelId": "119675677",
+    "video": "https://www.youtube.com/watch?v=gsBRz6bysbE",
+    "addedAt": "2027-01-01",
+    "macros": [
+      {
+        "author": "tymcio3000",
+        "recorder": "Silicate",
+        "fps": 1440,
+        "testedAt": "2027-01-01",
+        "downloadType": "GitHub",
+        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-119675677/tymcio3000-Tax-Evasion-Silicate.slc"
+      }
+    ]
+  },
+  {
+    "name": "MICROPHONE",
+    "creator": "Masterthecube5",
+    "levelId": "141720763",
+    "video": "https://www.youtube.com/watch?v=oviRBxSfa4M",
+    "addedAt": "2027-01-01",
+    "macros": [
+      {
+        "author": "Vfan673",
+        "recorder": "Eclipse",
+        "fps": 60,
+        "testedAt": "2027-01-01",
+        "downloadType": "GitHub",
+        "downloadLink": "https://github.com/GDMacros-com/GDMacros-downloads/releases/download/level-2.2091-141720763/Vfan673-MICROPHONE-Eclipse.gdr2"
       }
     ]
   }
